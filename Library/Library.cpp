@@ -1,6 +1,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 enum class Genre {
     Fiction,
@@ -127,6 +128,85 @@ private:
     int owedFees_;
 };
 
+struct Date {
+    int day;
+    int month;
+    int year;
+
+    Date() : day(1), month(1), year(2000) {}
+    Date(int dayValue, int monthValue, int yearValue)
+        : day(dayValue), month(monthValue), year(yearValue) {}
+};
+
+enum class Activity {
+    CheckOut,
+    CheckIn
+};
+
+class Transaction {
+public:
+    Transaction(const Book& book, const Patron& patron, Activity activity, const Date& date)
+        : book_(book), patron_(patron), activity_(activity), date_(date)
+    {
+    }
+
+    const Book& book() const { return book_; }
+    const Patron& patron() const { return patron_; }
+    Activity activity() const { return activity_; }
+    const Date& date() const { return date_; }
+
+private:
+    Book book_;
+    Patron patron_;
+    Activity activity_;
+    Date date_;
+};
+
+class Library {
+public:
+    bool addBook(const Book& book)
+    {
+        for (const Book& existing : books_) {
+            if (existing == book) {
+                return false;
+            }
+        }
+        books_.push_back(book);
+        return true;
+    }
+
+    bool addPatron(const Patron& patron)
+    {
+        for (const Patron& existing : patrons_) {
+            if (existing.cardNumber() == patron.cardNumber()) {
+                return false;
+            }
+        }
+        patrons_.push_back(patron);
+        return true;
+    }
+
+    std::vector<std::string> patronsOwingFees() const
+    {
+        std::vector<std::string> names;
+        for (const Patron& patron : patrons_) {
+            if (patron.owesFees()) {
+                names.push_back(patron.userName());
+            }
+        }
+        return names;
+    }
+
+    const std::vector<Book>& books() const { return books_; }
+    const std::vector<Patron>& patrons() const { return patrons_; }
+    const std::vector<Transaction>& transactions() const { return transactions_; }
+
+private:
+    std::vector<Book> books_;
+    std::vector<Patron> patrons_;
+    std::vector<Transaction> transactions_;
+};
+
 int main()
 {
     const Book sampleBook(
@@ -135,10 +215,19 @@ int main()
         "F. Scott Fitzgerald",
         1925,
         Genre::Fiction);
-    const Patron samplePatron("Alex Reader", "CARD-1001");
+    Patron samplePatron("Alex Reader", "CARD-1001");
+    samplePatron.setOwedFees(5);
+
+    Library library;
+    library.addBook(sampleBook);
+    library.addPatron(samplePatron);
 
     std::cout << sampleBook << "\n\n";
     std::cout << "Patron: " << samplePatron.userName()
               << " (" << samplePatron.cardNumber() << ")\n";
+    std::cout << "Patrons owing fees:\n";
+    for (const std::string& name : library.patronsOwingFees()) {
+        std::cout << "- " << name << '\n';
+    }
     return 0;
 }
