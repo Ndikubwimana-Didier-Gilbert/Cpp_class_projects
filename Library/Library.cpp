@@ -2,7 +2,6 @@
 #include <map>
 #include <stdexcept>
 #include <string>
-#include <utility>
 #include <vector>
 
 enum class Genre {
@@ -228,6 +227,8 @@ struct ReadingChallenge {
     int bookGoal;
     int booksCompleted;
 
+    ReadingChallenge() : bookGoal(0), booksCompleted(0) {}
+
     explicit ReadingChallenge(int goal)
         : bookGoal(goal), booksCompleted(0) {}
 
@@ -299,8 +300,7 @@ public:
             return false;
         }
 
-        readingChallenges_.insert(
-            std::make_pair(cardNumber, ReadingChallenge(bookGoal)));
+        readingChallenges_[cardNumber] = ReadingChallenge(bookGoal);
         messages << "Reading challenge started: return " << bookGoal
                  << " book(s) to complete it.\n";
         return true;
