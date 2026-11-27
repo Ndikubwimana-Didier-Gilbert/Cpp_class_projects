@@ -4,7 +4,9 @@
 #include <sstream>
 #include <vector>
 using namespace std;
-// Hangman Game
+
+// Each finished round returns these values so the session loop can update
+// the total score and streak without needing access to the hidden word.
 
 struct RoundResult {
     bool completed;
@@ -20,6 +22,8 @@ struct RoundResult {
           hints_used(0), word_length(0), score(0) {}
 };
 
+// Wins earn points for word length, difficulty, and remaining lives.
+// Losing rounds always score zero.
 int calculate_round_score(const RoundResult &result) {
     if (!result.won)
         return 0;
@@ -34,6 +38,7 @@ int calculate_round_score(const RoundResult &result) {
     return result.word_length * 100 + difficulty_bonus + remaining_lives * 50;
 }
 
+// Converts the mistake limit back to the difficulty name shown on the board.
 const char *difficulty_name(int max_wrong) {
     if (max_wrong == 9)
         return "Easy";
@@ -42,6 +47,7 @@ const char *difficulty_name(int max_wrong) {
     return "Hard";
 }
 
+// Prints round details together with totals kept by the session loop.
 void display_scoreboard(const RoundResult &result, int total_score,
                         int current_streak, int best_streak) {
     cout << "\n--- Round scoreboard ---\n";
@@ -54,6 +60,7 @@ void display_scoreboard(const RoundResult &result, int total_score,
          << " | Best streak: " << best_streak << '\n';
 }
 
+// Returns a uniformly selected integer in the inclusive range [0, max].
 int getRandomInt(int max) {
     // Seeded only once when the function is first called
     static std::random_device rd;
@@ -63,8 +70,7 @@ int getRandomInt(int max) {
     return distrib(gen);
 }
 
-// Scans the secret word and reveals every matching hidden letter.
-// Returns how many spots were revealed.
+// Reveals every hidden occurrence of letter and returns how many were found.
 int reveal_char(const string &secret, string &shown, char letter) {
     int count = 0;
     for (int j = 0; j < (int)secret.size(); j++) {
@@ -76,7 +82,7 @@ int reveal_char(const string &secret, string &shown, char letter) {
     return count;
 }
 
-// Converts a string to lowercase.
+// Converts ASCII uppercase letters to lowercase for case-insensitive guesses.
 string to_lower(string s) {
     for (char &character : s) {
         if (character >= 'A' && character <= 'Z')
@@ -85,6 +91,7 @@ string to_lower(string s) {
     return s;
 }
 
+// Whole-word guesses must contain only lowercase alphabetic characters.
 bool is_letter_word(const string &word) {
     if (word.empty())
         return false;
@@ -95,7 +102,7 @@ bool is_letter_word(const string &word) {
     return true;
 }
 
-// Smart hint: the unguessed letter that appears most often in the hidden spots.
+// Picks the most frequent hidden letter; ties are resolved alphabetically.
 char smart_hint(const string &secret, const string &shown, bool guessed[26]) {
     int freq[26];
     for (int c = 0; c < 26; c++)
@@ -119,6 +126,7 @@ char smart_hint(const string &secret, const string &shown, bool guessed[26]) {
     return 'a' + best;
 }
 
+// Shows wrong letter and whole-word attempts in separate lists.
 void display_incorrect_guesses(const string &letters, const vector<string> &words) {
     cout << "Incorrect guesses: ";
     if (letters.empty()) {
@@ -138,6 +146,7 @@ void display_incorrect_guesses(const string &letters, const vector<string> &word
     cout << '\n';
 }
 
+// Reads a complete category line and rejects malformed or out-of-range values.
 bool read_category_choice(int category_count, int &option) {
     while (true) {
         cout << "Choose a category: ";
@@ -157,6 +166,7 @@ bool read_category_choice(int category_count, int &option) {
     }
 }
 
+// Maps the player's choice to its allowed number of mistakes.
 bool read_difficulty(int &max_wrong) {
     while (true) {
         cout << "Choose difficulty (1. Easy - 9 mistakes, 2. Medium - 7, "
@@ -184,15 +194,18 @@ bool read_difficulty(int &max_wrong) {
     }
 }
 
+// Runs one round. The returned result is incomplete if input ends early.
 RoundResult play_game() {
     RoundResult result;
     const int num_categories = 3;
     const int max_drawing_stage = 9;
 
+    // Keep category word lists together here so adding words is straightforward.
     string countries[] = {"scotland", "denmark", "portugal", "ethiopia", "botswana","ghana","rwanda"};
     string animals[]   = {"elephant", "zebra", "goat", "hen", "cheetah"};
     string fruits[]    = {"mango", "orange", "apple", "maracuja", "avocado","pineapple"};
 
+    // Drawing snapshots are indexed from 0 to 9, independently of difficulty.
     string hang_tree[] = {
         "--------------\n"
         "|             \n"
@@ -311,6 +324,7 @@ RoundResult play_game() {
     vector<string> incorrect_word_guesses;
 
     while (wrong < max_wrong && shown.find('_') != string::npos) {
+        // Scale mistakes onto the ten drawing stages; hard levels advance faster.
         const int drawing_stage = wrong * max_drawing_stage / max_wrong;
         cout << "\n" << hang_tree[drawing_stage];
         cout << "\nWord: ";
@@ -345,6 +359,7 @@ RoundResult play_game() {
                 continue;
             }
             hints_left--;
+            // A hint reveals a letter but also uses one mistake, as described in the prompt.
             wrong++;
             guessed[h - 'a'] = true;
             int n = reveal_char(secret, shown, h);
@@ -417,6 +432,7 @@ RoundResult play_game() {
     return result;
 }
 
+// Keeps asking until the player chooses y/n or input ends.
 bool ask_to_play_again() {
     while (true) {
         cout << "Play again? (y/n): ";
@@ -431,6 +447,7 @@ bool ask_to_play_again() {
     }
 }
 
+// Runs multiple rounds while maintaining scores and win streaks for this session.
 int main() {
     cout << "Welcome to Hangman!\n";
     int total_score = 0;
