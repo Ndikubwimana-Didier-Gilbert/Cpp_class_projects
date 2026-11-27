@@ -2,6 +2,7 @@
 #include <string>
 #include <cctype>
 #include <random>
+#include <vector>
 using namespace std;
 // Hangman Game
 
@@ -178,6 +179,7 @@ int main() {
     const int max_wrong = 6;
     int hints_left = 2;
     string incorrect_guesses;
+    vector<string> incorrect_word_guesses;
 
     while (wrong < max_wrong && shown.find('_') != string::npos) {
         cout << "\n" << hang_tree[wrong];
@@ -192,6 +194,13 @@ int main() {
         } else {
             for (char letter : incorrect_guesses)
                 cout << letter << ' ';
+        }
+        cout << "\nIncorrect word guesses: ";
+        if (incorrect_word_guesses.empty()) {
+            cout << "none";
+        } else {
+            for (const string& word : incorrect_word_guesses)
+                cout << word << ' ';
         }
         cout << '\n';
 
@@ -224,8 +233,21 @@ int main() {
             if (input == secret) {
                 shown = secret;
             } else {
-                wrong++;
-                cout << "That's not the word.\n";
+                bool already_guessed = false;
+                for (const string& word : incorrect_word_guesses) {
+                    if (word == input) {
+                        already_guessed = true;
+                        break;
+                    }
+                }
+
+                if (already_guessed) {
+                    cout << "You already tried that word.\n";
+                } else {
+                    incorrect_word_guesses.push_back(input);
+                    wrong++;
+                    cout << "That's not the word.\n";
+                }
             }
             continue;
         }
