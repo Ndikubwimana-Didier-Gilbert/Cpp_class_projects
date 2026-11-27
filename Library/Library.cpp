@@ -32,20 +32,20 @@ bool Library::startReadingChallenge(
     std::ostream& messages)
 {
     if (findPatron(cardNumber) == nullptr) {
-        messages << "Cannot start challenge: patron is not registered.\n";
+        messages << "[!] Cannot start challenge: patron is not registered.\n";
         return false;
     }
     if (bookGoal <= 0) {
-        messages << "Cannot start challenge: goal must be positive.\n";
+        messages << "[!] Cannot start challenge: goal must be positive.\n";
         return false;
     }
     if (readingChallenges_.find(cardNumber) != readingChallenges_.end()) {
-        messages << "This patron already has a reading challenge.\n";
+        messages << "[!] This patron already has a reading challenge.\n";
         return false;
     }
 
     readingChallenges_[cardNumber] = ReadingChallenge(bookGoal);
-    messages << "Reading challenge started: return " << bookGoal
+    messages << "[OK] Reading challenge started: return " << bookGoal
              << " book(s) to complete it.\n";
     return true;
 }
@@ -57,17 +57,17 @@ bool Library::payFees(
 {
     Patron* payingPatron = findPatron(cardNumber);
     if (payingPatron == nullptr) {
-        messages << "Cannot process payment: patron is not registered.\n";
+        messages << "[!] Cannot process payment: patron is not registered.\n";
         return false;
     }
     if (amount <= 0 || amount > payingPatron->owedFees()) {
-        messages << "Cannot process payment: enter an amount from $1 to $"
+        messages << "[!] Cannot process payment: enter an amount from $1 to $"
                  << payingPatron->owedFees() << ".\n";
         return false;
     }
 
     payingPatron->setOwedFees(payingPatron->owedFees() - amount);
-    messages << payingPatron->userName() << " paid $" << amount
+    messages << "[OK] " << payingPatron->userName() << " paid $" << amount
              << "; remaining fees: $" << payingPatron->owedFees() << ".\n";
     return true;
 }
@@ -79,33 +79,33 @@ bool Library::reserveBook(
 {
     Book* requestedBook = findBook(isbn);
     if (requestedBook == nullptr) {
-        messages << "Cannot reserve: book is not in the library.\n";
+        messages << "[!] Cannot reserve: book is not in the library.\n";
         return false;
     }
 
     Patron* requestingPatron = findPatron(cardNumber);
     if (requestingPatron == nullptr) {
-        messages << "Cannot reserve: patron is not registered.\n";
+        messages << "[!] Cannot reserve: patron is not registered.\n";
         return false;
     }
     if (requestingPatron->owesFees()) {
-        messages << "Cannot reserve: patron has unpaid fees.\n";
+        messages << "[!] Cannot reserve: patron has unpaid fees.\n";
         return false;
     }
     if (!requestedBook->isCheckedOut()) {
-        messages << "The book is available; check it out instead of reserving it.\n";
+        messages << "[INFO] The book is available; check it out instead of reserving it.\n";
         return false;
     }
 
     std::vector<std::string>& queue = reservations_[isbn];
     for (const std::string& queuedCard : queue) {
         if (queuedCard == cardNumber) {
-            messages << "This patron is already on the reservation list.\n";
+            messages << "[!] This patron is already on the reservation list.\n";
             return false;
         }
     }
     queue.push_back(cardNumber);
-    messages << requestingPatron->userName()
+    messages << "[OK] " << requestingPatron->userName()
              << " joined the reservation queue for "
              << requestedBook->title() << ".\n";
     return true;
@@ -119,17 +119,17 @@ bool Library::checkOutBook(
 {
     Book* requestedBook = findBook(isbn);
     if (requestedBook == nullptr) {
-        messages << "Cannot check out: book is not in the library.\n";
+        messages << "[!] Cannot check out: book is not in the library.\n";
         return false;
     }
 
     Patron* requestingPatron = findPatron(cardNumber);
     if (requestingPatron == nullptr) {
-        messages << "Cannot check out: patron is not registered.\n";
+        messages << "[!] Cannot check out: patron is not registered.\n";
         return false;
     }
     if (requestingPatron->owesFees()) {
-        messages << "Cannot check out: patron has unpaid fees.\n";
+        messages << "[!] Cannot check out: patron has unpaid fees.\n";
         return false;
     }
 
@@ -137,12 +137,12 @@ bool Library::checkOutBook(
         reservations_.find(isbn);
     if (reservation != reservations_.end() && !reservation->second.empty()
         && reservation->second.front() != cardNumber) {
-        messages << "Cannot check out: book is reserved for card "
+        messages << "[!] Cannot check out: book is reserved for card "
                  << reservation->second.front() << ".\n";
         return false;
     }
     if (!requestedBook->checkOut()) {
-        messages << "Cannot check out: book is already checked out.\n";
+        messages << "[!] Cannot check out: book is already checked out.\n";
         return false;
     }
 
@@ -152,7 +152,7 @@ bool Library::checkOutBook(
     const Date dueDate = addDays(date, 14);
     transactions_.push_back(Transaction(
         *requestedBook, *requestingPatron, Activity::CheckOut, date, dueDate));
-    messages << "Checkout recorded for " << requestingPatron->userName()
+    messages << "[OK] Checkout recorded for " << requestingPatron->userName()
              << ": " << requestedBook->title() << ". Due "
              << dueDate.day << '/' << dueDate.month << '/' << dueDate.year << ".\n";
     return true;
@@ -166,17 +166,17 @@ bool Library::checkInBook(
 {
     Book* requestedBook = findBook(isbn);
     if (requestedBook == nullptr) {
-        messages << "Cannot check in: book is not in the library.\n";
+        messages << "[!] Cannot check in: book is not in the library.\n";
         return false;
     }
 
     Patron* returningPatron = findPatron(cardNumber);
     if (returningPatron == nullptr) {
-        messages << "Cannot check in: patron is not registered.\n";
+        messages << "[!] Cannot check in: patron is not registered.\n";
         return false;
     }
     if (!requestedBook->isCheckedOut()) {
-        messages << "Cannot check in: book is not checked out.\n";
+        messages << "[!] Cannot check in: book is not checked out.\n";
         return false;
     }
 
@@ -196,11 +196,11 @@ bool Library::checkInBook(
         }
     }
     if (!checkoutFound || borrowerCard != cardNumber) {
-        messages << "Cannot check in: this patron did not check out the book.\n";
+        messages << "[!] Cannot check in: this patron did not check out the book.\n";
         return false;
     }
     if (!requestedBook->checkIn()) {
-        messages << "Cannot check in: book is already available.\n";
+        messages << "[!] Cannot check in: book is already available.\n";
         return false;
     }
 
@@ -211,23 +211,23 @@ bool Library::checkInBook(
     }
     transactions_.push_back(Transaction(
         *requestedBook, *returningPatron, Activity::CheckIn, date, originalDueDate));
-    messages << "Check-in recorded for " << returningPatron->userName()
+    messages << "[OK] Check-in recorded for " << returningPatron->userName()
              << ": " << requestedBook->title() << ".\n";
     if (lateFee > 0) {
-        messages << "Returned " << lateDays << " day(s) late; $"
+        messages << "[!] Returned " << lateDays << " day(s) late; $"
                  << lateFee << " added to fees.\n";
     } else {
-        messages << "Returned on time; no late fee added.\n";
+        messages << "[OK] Returned on time; no late fee added.\n";
     }
 
     std::map<std::string, ReadingChallenge>::iterator challenge =
         readingChallenges_.find(cardNumber);
     if (challenge != readingChallenges_.end() && !challenge->second.isComplete()) {
         ++challenge->second.booksCompleted;
-        messages << "Reading challenge: " << challenge->second.booksCompleted
+        messages << "[CHALLENGE] Progress: " << challenge->second.booksCompleted
                  << '/' << challenge->second.bookGoal << " books returned";
         if (challenge->second.isComplete()) {
-            messages << " - goal completed!";
+            messages << " - GOAL COMPLETED!";
         }
         messages << '\n';
     }
@@ -235,7 +235,7 @@ bool Library::checkInBook(
     const std::map<std::string, std::vector<std::string> >::const_iterator reservation =
         reservations_.find(isbn);
     if (reservation != reservations_.end() && !reservation->second.empty()) {
-        messages << "The book is now reserved for the next patron (card "
+        messages << "[INFO] The book is now reserved for the next patron (card "
                  << reservation->second.front() << ").\n";
     }
     return true;

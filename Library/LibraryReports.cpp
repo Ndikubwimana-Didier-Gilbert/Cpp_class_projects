@@ -43,15 +43,19 @@ void displayDashboard(const Library& library, std::ostream& output)
         }
     }
 
-    output << "\nLibrary dashboard\n"
-           << "Books: " << library.books().size()
-           << " total, " << library.books().size() - checkedOutBooks
-           << " available, " << checkedOutBooks << " checked out\n"
-           << "Registered patrons: " << library.patrons().size() << '\n'
-           << "Patrons owing fees: " << patronsWithFees
-           << " ($" << totalFeesOwed << " total)\n"
-           << "Transactions recorded: " << library.transactions().size() << '\n'
-           << "Active reservations: " << library.reservationCount() << '\n';
+    output << "+------------------------------------------------------+\n"
+           << "|                    LIBRARY SUMMARY                  |\n"
+           << "+------------------------------------------------------+\n"
+           << "  Books in collection : " << library.books().size() << '\n'
+           << "  Available           : "
+           << library.books().size() - checkedOutBooks << '\n'
+           << "  On loan             : " << checkedOutBooks << '\n'
+           << "  Registered patrons  : " << library.patrons().size() << '\n'
+           << "  Patrons with fees   : " << patronsWithFees
+           << " ($" << totalFeesOwed << " outstanding)\n"
+           << "  Transactions        : " << library.transactions().size() << '\n'
+           << "  Active reservations : " << library.reservationCount() << '\n'
+           << "+------------------------------------------------------+\n";
 }
 
 std::vector<Book> recommendBooks(const Library& library, const std::string& cardNumber)

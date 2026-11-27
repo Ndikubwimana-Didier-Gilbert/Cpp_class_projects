@@ -130,16 +130,16 @@ bool LibraryStorage::load(
     std::ifstream input(fileName.c_str());
     if (!input.is_open()) {
         if (errno == ENOENT) {
-            messages << "No saved library data found; starting with an empty library.\n";
+            messages << "[INFO] No saved data found; starting with an empty library.\n";
             return true;
         }
-        messages << "Unable to open library data file: " << fileName << ".\n";
+        messages << "[ERROR] Unable to open data file: " << fileName << ".\n";
         return false;
     }
 
     std::string line;
     if (!std::getline(input, line) || line != "LIBRARY_DATA_V1") {
-        messages << "Invalid library data file header.\n";
+        messages << "[ERROR] Invalid library data file header.\n";
         return false;
     }
 
@@ -245,18 +245,18 @@ bool LibraryStorage::load(
         }
 
         if (!valid) {
-            messages << "Invalid library data at line " << lineNumber
+            messages << "[ERROR] Invalid library data at line " << lineNumber
                      << "; no saved data was loaded.\n";
             return false;
         }
     }
     if (input.bad()) {
-        messages << "Error while reading library data file: " << fileName << ".\n";
+        messages << "[ERROR] Could not read data file: " << fileName << ".\n";
         return false;
     }
 
     library = restored;
-    messages << "Library data loaded from " << fileName << ".\n";
+    messages << "[OK] Library data loaded from " << fileName << ".\n";
     return true;
 }
 
@@ -268,7 +268,7 @@ bool LibraryStorage::save(
     const std::string temporaryFile = fileName + ".tmp";
     std::ofstream output(temporaryFile.c_str(), std::ios::trunc);
     if (!output.is_open()) {
-        messages << "Unable to write library data file: " << temporaryFile << ".\n";
+        messages << "[ERROR] Unable to write data file: " << temporaryFile << ".\n";
         return false;
     }
 
@@ -310,18 +310,18 @@ bool LibraryStorage::save(
     if (!output) {
         output.close();
         std::remove(temporaryFile.c_str());
-        messages << "Error writing library data file: " << temporaryFile << ".\n";
+        messages << "[ERROR] Error writing data file: " << temporaryFile << ".\n";
         return false;
     }
     output.close();
     if (!output) {
         std::remove(temporaryFile.c_str());
-        messages << "Error closing library data file: " << temporaryFile << ".\n";
+        messages << "[ERROR] Error closing data file: " << temporaryFile << ".\n";
         return false;
     }
     if (std::rename(temporaryFile.c_str(), fileName.c_str()) != 0) {
         std::remove(temporaryFile.c_str());
-        messages << "Unable to replace library data file: " << fileName << ".\n";
+        messages << "[ERROR] Unable to replace data file: " << fileName << ".\n";
         return false;
     }
     return true;

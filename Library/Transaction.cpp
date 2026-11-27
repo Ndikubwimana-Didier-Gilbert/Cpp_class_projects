@@ -35,13 +35,15 @@ void printDate(std::ostream& output, const Date& date)
 
 std::ostream& operator<<(std::ostream& output, const Transaction& transaction)
 {
-    output << "Activity: " << activityName(transaction.activity()) << '\n'
-           << "Date: ";
+    output << "+-- TRANSACTION --------------------------------------+\n"
+           << "  Activity: " << activityName(transaction.activity()) << '\n'
+           << "  Date: ";
     printDate(output, transaction.date());
-    output << "\nDue date: ";
+    output << "\n  Due date: ";
     printDate(output, transaction.dueDate());
-    output << "\nBook: " << transaction.book().title()
+    output << "\n  Book: " << transaction.book().title()
            << " (ISBN " << transaction.book().isbn() << ")\n"
-           << "Patron: " << transaction.patron().userName();
+           << "  Patron: " << transaction.patron().userName() << '\n'
+           << "+------------------------------------------------------+\n";
     return output;
 }

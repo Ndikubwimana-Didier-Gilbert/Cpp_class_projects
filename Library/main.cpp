@@ -12,7 +12,7 @@ namespace {
 
 bool readLine(const std::string& prompt, std::string& value)
 {
-    std::cout << prompt;
+    std::cout << "  > " << prompt;
     return static_cast<bool>(std::getline(std::cin, value));
 }
 
@@ -25,7 +25,7 @@ bool readInteger(const std::string& prompt, int& value)
         if (input && (input >> std::ws).eof()) {
             return true;
         }
-        std::cout << "Please enter a whole number.\n";
+        std::cout << "  [!] Please enter a whole number.\n";
     }
     return false;
 }
@@ -40,51 +40,73 @@ Date currentDate()
     return Date(local->tm_mday, local->tm_mon + 1, local->tm_year + 1900);
 }
 
+void displaySection(const std::string& title)
+{
+    const std::size_t width = 54;
+    std::cout << "\n+" << std::string(width, '-') << "+\n| "
+              << title;
+    if (title.size() < width - 2) {
+        std::cout << std::string(width - 2 - title.size(), ' ');
+    }
+    std::cout << " |\n+" << std::string(width, '-') << "+\n";
+}
+
 void displayMenu()
 {
-    std::cout << "\nLibrary Management System\n"
-              << "1. List books\n"
-              << "2. Add a book\n"
-              << "3. List patrons\n"
-              << "4. Register a patron\n"
-              << "5. Check out a book\n"
-              << "6. Return a book\n"
-              << "7. Reserve a book\n"
-              << "8. Pay fees\n"
-              << "9. View transaction history\n"
-              << "10. View patrons with fees\n"
-              << "11. Get book recommendations\n"
-              << "12. Start a reading challenge\n"
-              << "13. View dashboard\n"
-              << "0. Save and exit\n";
+    std::cout << "\n+------------------------------------------------------+\n"
+              << "|                 LIBRARY MANAGEMENT                  |\n"
+              << "+------------------------------------------------------+\n"
+              << "| CATALOG & MEMBERS                                    |\n"
+              << "|  1. Browse books          2. Add a book              |\n"
+              << "|  3. Browse patrons        4. Register a patron       |\n"
+              << "| LOANS & ACCOUNTS                                     |\n"
+              << "|  5. Check out a book      6. Return a book           |\n"
+              << "|  7. Reserve a book        8. Pay fees                |\n"
+              << "| REPORTS & EXTRAS                                     |\n"
+              << "|  9. Transaction history   10. Patrons with fees      |\n"
+              << "| 11. Recommendations       12. Reading challenge      |\n"
+              << "| 13. Library dashboard                                |\n"
+              << "+------------------------------------------------------+\n"
+              << "|  0. Save and exit                                    |\n"
+              << "+------------------------------------------------------+\n";
 }
 
 void listBooks(const Library& library)
 {
+    displaySection("BOOK CATALOG");
     if (library.books().empty()) {
-        std::cout << "No books are registered.\n";
+        std::cout << "  [INFO] No books are registered yet.\n";
         return;
     }
     for (const Book& book : library.books()) {
-        std::cout << '\n' << book << "\nStatus: "
-                  << (book.isCheckedOut() ? "checked out" : "available") << '\n';
+        std::cout << "\n  +--------------------------------------------------+\n"
+                  << "  | " << book.title() << '\n'
+                  << "  +--------------------------------------------------+\n"
+                  << "  Author: " << book.author() << '\n'
+                  << "  ISBN:   " << book.isbn() << '\n'
+                  << "  Genre:  " << genreName(book.genre()) << '\n'
+                  << "  Status: "
+                  << (book.isCheckedOut() ? "[CHECKED OUT]" : "[AVAILABLE]")
+                  << "\n  +--------------------------------------------------+\n";
     }
 }
 
 void listPatrons(const Library& library)
 {
+    displaySection("REGISTERED PATRONS");
     if (library.patrons().empty()) {
-        std::cout << "No patrons are registered.\n";
+        std::cout << "  [INFO] No patrons are registered yet.\n";
         return;
     }
     for (const Patron& patron : library.patrons()) {
-        std::cout << patron.userName() << " (" << patron.cardNumber()
-                  << ") - fees owed: $" << patron.owedFees() << '\n';
+        std::cout << "  " << patron.userName() << "  [" << patron.cardNumber()
+                  << "]  Fees owed: $" << patron.owedFees() << '\n';
     }
 }
 
 bool addBook(Library& library)
 {
+    displaySection("ADD A BOOK");
     std::string isbn;
     std::string title;
     std::string author;
@@ -96,24 +118,24 @@ bool addBook(Library& library)
         || !readInteger("Copyright year: ", year)) {
         return false;
     }
-    std::cout << "Genre: 1. Fiction  2. Nonfiction  3. Periodical"
-              << "  4. Biography  5. Children\n";
+    std::cout << "  Genres: 1) Fiction  2) Nonfiction  3) Periodical\n"
+              << "          4) Biography  5) Children\n";
     if (!readInteger("Choose genre: ", genreChoice)) {
         return false;
     }
     if (genreChoice < 1 || genreChoice > 5) {
-        std::cout << "Invalid genre choice.\n";
+        std::cout << "  [!] Invalid genre choice.\n";
         return true;
     }
     if (isbn.empty() || title.empty() || author.empty() || year <= 0) {
-        std::cout << "ISBN, title, author, and a positive copyright year are required.\n";
+        std::cout << "  [!] ISBN, title, author, and a positive copyright year are required.\n";
         return true;
     }
     const Genre genre = static_cast<Genre>(genreChoice - 1);
     if (!library.addBook(Book(isbn, title, author, year, genre))) {
-        std::cout << "A book with that ISBN is already registered.\n";
+        std::cout << "  [!] A book with that ISBN is already registered.\n";
     } else {
-        std::cout << "Book added.\n";
+        std::cout << "  [OK] Book added to the catalog.\n";
         return true;
     }
     return true;
@@ -121,6 +143,7 @@ bool addBook(Library& library)
 
 bool addPatron(Library& library)
 {
+    displaySection("REGISTER A PATRON");
     std::string name;
     std::string cardNumber;
     if (!readLine("Patron name: ", name)
@@ -128,13 +151,13 @@ bool addPatron(Library& library)
         return false;
     }
     if (name.empty() || cardNumber.empty()) {
-        std::cout << "A patron name and card number are required.\n";
+        std::cout << "  [!] A patron name and card number are required.\n";
         return true;
     }
     if (library.addPatron(Patron(name, cardNumber))) {
-        std::cout << "Patron registered.\n";
+        std::cout << "  [OK] Patron registered.\n";
     } else {
-        std::cout << "A patron with that card number is already registered.\n";
+        std::cout << "  [!] A patron with that card number is already registered.\n";
     }
     return true;
 }
@@ -183,24 +206,27 @@ bool handleChoice(Library& library, int choice)
         }
         return library.payFees(cardNumber, amount, std::cout);
     case 9:
+        displaySection("TRANSACTION HISTORY");
         if (library.transactions().empty()) {
-            std::cout << "No transactions have been recorded.\n";
+            std::cout << "  [INFO] No transactions have been recorded.\n";
         }
         for (const Transaction& transaction : library.transactions()) {
-            std::cout << '\n' << transaction << "\n\n";
+            std::cout << '\n' << transaction << '\n';
         }
         return true;
     case 10: {
+        displaySection("PATRONS WITH OUTSTANDING FEES");
         const std::vector<std::string> patrons = library.patronsOwingFees();
         if (patrons.empty()) {
-            std::cout << "No patrons currently owe fees.\n";
+            std::cout << "  [OK] No patrons currently owe fees.\n";
         }
         for (const std::string& name : patrons) {
-            std::cout << "- " << name << '\n';
+            std::cout << "  - " << name << '\n';
         }
         return true;
     }
     case 11:
+        displaySection("PERSONALIZED RECOMMENDATIONS");
         if (!readLine("Patron card number: ", cardNumber)) {
             return false;
         }
@@ -208,25 +234,27 @@ bool handleChoice(Library& library, int choice)
             const std::vector<Book> recommendations =
                 recommendBooks(library, cardNumber);
             if (recommendations.empty()) {
-                std::cout << "No recommendations are available.\n";
+                std::cout << "  [INFO] No recommendations are available yet.\n";
             }
             for (const Book& book : recommendations) {
-                std::cout << "- " << book.title() << " ("
-                          << genreName(book.genre()) << ")\n";
+                std::cout << "  - " << book.title() << "  ["
+                          << genreName(book.genre()) << "]\n";
             }
         }
         return true;
     case 12:
+        displaySection("READING CHALLENGE");
         if (!readLine("Patron card number: ", cardNumber)
             || !readInteger("Number of books in the goal: ", amount)) {
             return false;
         }
         return library.startReadingChallenge(cardNumber, amount, std::cout);
     case 13:
+        displaySection("LIBRARY DASHBOARD");
         displayDashboard(library, std::cout);
         return true;
     default:
-        std::cout << "Choose one of the listed options.\n";
+        std::cout << "  [!] Choose one of the listed options.\n";
         return true;
     }
 }
@@ -241,7 +269,7 @@ int main()
         return 1;
     }
 
-    std::cout << "Library data file: " << dataFile << '\n';
+    std::cout << "\n[INFO] Data file: " << dataFile << '\n';
     bool running = true;
     while (running) {
         displayMenu();
@@ -265,6 +293,6 @@ int main()
     if (!LibraryStorage::save(dataFile, library, std::cout)) {
         return 1;
     }
-    std::cout << "Library data saved. Goodbye.\n";
+    std::cout << "[OK] Library data saved. Goodbye!\n";
     return 0;
 }
