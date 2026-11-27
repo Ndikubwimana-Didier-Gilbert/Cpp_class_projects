@@ -15,20 +15,6 @@ int getRandomInt(int max) {
     return distrib(gen);
 }
 
-// Your original search function, now using cout instead of printf
-void find_char(const char *arr[], int n, char target) {
-    bool found = false;
-    for (int i = 0; i < n; i++) {
-        for (int j = 0; arr[i][j] != '\0'; j++) {
-            if (arr[i][j] == target) {
-                cout << "Found '" << target << "' at string[" << i << "], index " << j << "\n";
-                found = true;
-            }
-        }
-    }
-    if (!found) cout << "'" << target << "' not found\n";
-}
-
 // Scans the secret word and reveals every matching hidden letter.
 // Returns how many spots were revealed.
 int reveal_char(const string &secret, string &shown, char letter) {
@@ -124,11 +110,7 @@ bool read_category_choice(int category_count, int &option) {
 }
 
 int main() {
-    const char *categories[] = {"Countries", "Animals", "Fruits"};
     const int num_categories = 3;
-
-    cout << "Letter 'i' in category names:\n";
-    find_char(categories, num_categories, 'i');
 
     string countries[] = {"scotland", "denmark", "portugal", "ethiopia", "botswana","ghana","rwanda"};
     string animals[]   = {"elephant", "zebra", "goat", "hen", "cheetah"};
@@ -201,9 +183,6 @@ int main() {
         return 0;
     }
 
-    // Simple "random" pick: use the number of characters typed in the category choice
-    // combined with a fixed starting value. Each category has its own list.
-    int pick_number = 3;
     int index;
     string secret;
 
