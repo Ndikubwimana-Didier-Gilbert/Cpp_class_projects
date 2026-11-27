@@ -153,6 +153,25 @@ int daysInMonth(int month, int year)
     return days[month - 1];
 }
 
+long long dateOrdinal(const Date& date)
+{
+    const long long completedYears = date.year - 1;
+    long long days = completedYears * 365
+                   + completedYears / 4
+                   - completedYears / 100
+                   + completedYears / 400;
+    for (int month = 1; month < date.month; ++month) {
+        days += daysInMonth(month, date.year);
+    }
+    return days + date.day - 1;
+}
+
+int daysLate(const Date& dueDate, const Date& returnDate)
+{
+    const long long lateDays = dateOrdinal(returnDate) - dateOrdinal(dueDate);
+    return lateDays > 0 ? static_cast<int>(lateDays) : 0;
+}
+
 Date addDays(Date date, int days)
 {
     while (days > 0) {
@@ -406,10 +425,21 @@ public:
             return false;
         }
 
+        const int lateDays = daysLate(originalDueDate, date);
+        const int lateFee = lateDays;
+        if (lateFee > 0) {
+            returningPatron->setOwedFees(returningPatron->owedFees() + lateFee);
+        }
         transactions_.push_back(Transaction(
             *requestedBook, *returningPatron, Activity::CheckIn, date, originalDueDate));
         messages << "Check-in recorded for " << returningPatron->userName()
                  << ": " << requestedBook->title() << ".\n";
+        if (lateFee > 0) {
+            messages << "Returned " << lateDays << " day(s) late; $"
+                     << lateFee << " added to fees.\n";
+        } else {
+            messages << "Returned on time; no late fee added.\n";
+        }
         const std::map<std::string, std::vector<std::string> >::const_iterator reservation =
             reservations_.find(isbn);
         if (reservation != reservations_.end() && !reservation->second.empty()) {
@@ -507,11 +537,11 @@ int main()
     library.checkOutBook(
         sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), Date(28, 11, 2026), std::cout);
     library.checkInBook(
-        sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), Date(29, 11, 2026), std::cout);
+        sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), Date(20, 12, 2026), std::cout);
     library.checkOutBook(
         sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(29, 11, 2026), std::cout);
     library.checkInBook(
-        sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(30, 11, 2026), std::cout);
+        sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(30, 12, 2026), std::cout);
     std::cout << "\nTransaction history:\n";
     for (const Transaction& transaction : library.transactions()) {
         std::cout << transaction << "\n\n";
