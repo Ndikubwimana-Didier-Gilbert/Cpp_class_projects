@@ -1,102 +1,143 @@
-#include<iostream>
-using namespace std;
-void board(char nums[3][3]){
+#include <array>
+#include <iostream>
+#include <limits>
 
-  for (int i=0;i<3;i++){
-    cout<<"-------------------------"<<endl;
-    for(int j=0;j<3;j++){
-      cout<<"|  \t";
-    }
-    cout<<"|"<<endl;
-    for(int j=0;j<3;j++){
-      cout<<"| "<<nums[i][j]<<"\t";
-    }
-    cout<<"|"<<endl;
-    for(int j=0;j<3;j++){
-      cout<<"|  \t";
-    }
-    cout<<"|"<<endl;
-  }
-  cout<<"-------------------------"<<endl;
+using Board = std::array<std::array<char, 3>, 3>;
+
+Board createBoard()
+{
+    return {{{'1', '2', '3'}, {'4', '5', '6'}, {'7', '8', '9'}}};
 }
 
-int main(){
-  char nums[3][3]={
-    {'1','2','3'},
-    {'4','5','6'},
-    {'7','8','9'}
-  };
-  int n,row_pos{},col_pos{};
-  board(nums);
-  int player=1;
-  while(1){
-    if(player==1){
-      cout<<endl<<"Player X , Enter the position to play : ";
-      cin>>n;
-      if((n==1)||(n==2)||(n==3)){
-        row_pos=0;
-      }else if((n==4)||(n==5)||(n==6)){
-        row_pos=1;
-      }else if((n==7)||(n==8)||(n==9)){
-        row_pos=2;
-      }else{}
-      if((n==1)||(n==4)||(n==7)){
-        col_pos=0;
-      }else if((n==2)||(n==5)||(n==8)){
-        col_pos=1;
-      }else if((n==3)||(n==6)||(n==9)){
-        col_pos=2;
-      }else{}
-      nums[row_pos][col_pos]='X';
-      board(nums);
+void displayBoard(const Board& board)
+{
+    std::cout << '\n';
+    for (int row = 0; row < 3; ++row) {
+        std::cout << ' ' << board[row][0] << " | " << board[row][1] << " | "
+                  << board[row][2] << '\n';
+        if (row < 2) {
+            std::cout << "---+---+---\n";
+        }
+    }
+    std::cout << '\n';
+}
 
-      if(((nums[0][0]==nums[1][1])&& (nums[0][0]==nums[2][2])&&(nums[0][0]=='X'))||((nums[0][2]==nums[1][1])&& (nums[0][2]==nums[2][0])&&(nums[0][0]=='X'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='X'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='X'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='X'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='X'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='X'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='X'))){
-        cout<<endl<<"The Winner is Player X";
-        break;
-      }else if(((nums[0][0]==nums[1][1])&& (nums[0][0]==nums[2][2])&&(nums[0][0]=='O'))||((nums[0][2]==nums[1][1])&& (nums[0][2]==nums[2][0])&&(nums[0][0]=='O'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='O'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='O'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='O'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='O'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='O'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='O'))){
-        cout<<endl<<"The Winner is Player O";
-        break;
-      }else if(((nums[0][0]=='X')||(nums[0][0]=='O'))&&((nums[0][1]=='X')||(nums[0][1]=='O'))&&((nums[0][2]=='X')||(nums[0][2]=='O'))&&((nums[1][0]=='X')||(nums[1][0]=='O'))&&((nums[1][1]=='X')||(nums[1][1]=='O'))&&((nums[1][2]=='X')||(nums[1][2]=='O'))&&((nums[2][0]=='X')||(nums[2][0]=='O'))&&((nums[2][1]=='X')||(nums[2][1]=='O'))&&((nums[2][2]=='X')||(nums[2][2]=='O'))){
-        cout<<endl<<"The Game is a Draw";
-        break;
-      }else{}
-      player=2;
-    }else{
-
-      cout<<endl<<"Player O , Enter the position to play : ";
-      cin>>n;
-      if((n==1)||(n==2)||(n==3)){
-        row_pos=0;
-      }else if((n==4)||(n==5)||(n==6)){
-        row_pos=1;
-      }else if((n==7)||(n==8)||(n==9)){
-        row_pos=2;
-      }else{}
-      if((n==1)||(n==4)||(n==7)){
-        col_pos=0;
-      }else if((n==2)||(n==5)||(n==8)){
-        col_pos=1;
-      }else if((n==3)||(n==6)||(n==9)){
-        col_pos=2;
-      }else{}
-      nums[row_pos][col_pos]='O';
-      board(nums);
-
-      if(((nums[0][0]==nums[1][1])&& (nums[0][0]==nums[2][2])&&(nums[0][0]=='X'))||((nums[0][2]==nums[1][1])&& (nums[0][2]==nums[2][0])&&(nums[0][0]=='X'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='X'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='X'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='X'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='X'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='X'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='X'))){
-        cout<<endl<<"The Winner is Player X";
-        break;
-      }else if(((nums[0][0]==nums[1][1])&& (nums[0][0]==nums[2][2])&&(nums[0][0]=='O'))||((nums[0][2]==nums[1][1])&& (nums[0][2]==nums[2][0])&&(nums[0][0]=='O'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='O'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='O'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='O'))||((nums[0][0]==nums[0][1])&& (nums[0][0]==nums[0][2])&&(nums[0][0]=='O'))||((nums[1][0]==nums[1][1])&& (nums[1][0]==nums[1][2])&&(nums[1][0]=='O'))||((nums[2][0]==nums[2][1])&& (nums[2][0]==nums[2][2])&&(nums[2][0]=='O'))){
-        cout<<endl<<"The Winner is Player O";
-        break;
-      }else if(((nums[0][0]=='X')||(nums[0][0]=='O'))&&((nums[0][1]=='X')||(nums[0][1]=='O'))&&((nums[0][2]=='X')||(nums[0][2]=='O'))&&((nums[1][0]=='X')||(nums[1][0]=='O'))&&((nums[1][1]=='X')||(nums[1][1]=='O'))&&((nums[1][2]=='X')||(nums[1][2]=='O'))&&((nums[2][0]=='X')||(nums[2][0]=='O'))&&((nums[2][1]=='X')||(nums[2][1]=='O'))&&((nums[2][2]=='X')||(nums[2][2]=='O'))){
-        cout<<endl<<"The Game is a Draw";
-        break;
-      }else{}
-
-      player=1;
+// Checks every row, column, and diagonal for a three-in-a-row.
+bool hasWon(const Board& board, char player)
+{
+    for (int i = 0; i < 3; ++i) {
+        if ((board[i][0] == player && board[i][1] == player && board[i][2] == player)
+            || (board[0][i] == player && board[1][i] == player && board[2][i] == player)) {
+            return true;
+        }
     }
 
+    return (board[0][0] == player && board[1][1] == player && board[2][2] == player)
+        || (board[0][2] == player && board[1][1] == player && board[2][0] == player);
+}
 
-  }
-  return 0;
+// A full board contains no numbered, unplayed cells.
+bool isBoardFull(const Board& board)
+{
+    for (const auto& row : board) {
+        for (char cell : row) {
+            if (cell != 'X' && cell != 'O') {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// Reads a valid, unoccupied cell; returns false if input ends.
+bool readMove(const Board& board, char player, int& row, int& column)
+{
+    while (true) {
+        int position;
+        std::cout << "Player " << player << ", enter a position (1-9): ";
+
+        if (!(std::cin >> position)) {
+            if (std::cin.eof()) {
+                return false;
+            }
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Invalid input. Enter a number from 1 to 9.\n";
+            continue;
+        }
+
+        if (position < 1 || position > 9) {
+            std::cout << "Invalid position. Choose a number from 1 to 9.\n";
+            continue;
+        }
+
+        // Convert the numbered cell to zero-based row and column indexes.
+        row = (position - 1) / 3;
+        column = (position - 1) % 3;
+        if (board[row][column] == 'X' || board[row][column] == 'O') {
+            std::cout << "That position is already taken. Choose another.\n";
+            continue;
+        }
+
+        return true;
+    }
+}
+
+// Runs one round and stops on a win, draw, or end of input.
+void playGame()
+{
+    Board board = createBoard();
+    char player = 'X';
+    displayBoard(board);
+
+    while (true) {
+        int row;
+        int column;
+        if (!readMove(board, player, row, column)) {
+            std::cout << "\nInput ended. Exiting the game.\n";
+            return;
+        }
+
+        board[row][column] = player;
+        displayBoard(board);
+
+        if (hasWon(board, player)) {
+            std::cout << "Player " << player << " wins!\n";
+            return;
+        }
+        if (isBoardFull(board)) {
+            std::cout << "The game is a draw.\n";
+            return;
+        }
+
+        player = (player == 'X') ? 'O' : 'X';
+    }
+}
+
+// Prompts until the replay choice is valid; returns false at end of input.
+bool askToReplay()
+{
+    while (true) {
+        char answer;
+        std::cout << "Play again? (y/n): ";
+        if (!(std::cin >> answer)) {
+            return false;
+        }
+        if (answer == 'y' || answer == 'Y') {
+            return true;
+        }
+        if (answer == 'n' || answer == 'N') {
+            return false;
+        }
+        std::cout << "Please enter y or n.\n";
+    }
+}
+
+int main()
+{
+    do {
+        playGame();
+    } while (std::cin && askToReplay());
+
+    return 0;
 }
