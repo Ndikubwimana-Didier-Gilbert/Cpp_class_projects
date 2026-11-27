@@ -236,7 +236,10 @@ int main() {
 
         cout << "Guess a letter, the whole word, or '?' for a smart hint: ";
         string input;
-        cin >> input;
+        if (!(cin >> input)) {
+            cout << "\nInput ended. Exiting the game.\n";
+            return 0;
+        }
         input = to_lower(input);
 
         // Smart hint: costs one life, reveals the most useful letter
