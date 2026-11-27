@@ -471,6 +471,15 @@ public:
         return queue == reservations_.end() ? noReservations : queue->second;
     }
 
+    std::size_t reservationCount() const
+    {
+        std::size_t count = 0;
+        for (const auto& entry : reservations_) {
+            count += entry.second.size();
+        }
+        return count;
+    }
+
 private:
     Book* findBook(const std::string& isbn)
     {
@@ -497,6 +506,35 @@ private:
     std::vector<Transaction> transactions_;
     std::map<std::string, std::vector<std::string> > reservations_;
 };
+
+void displayDashboard(const Library& library, std::ostream& output)
+{
+    std::size_t checkedOutBooks = 0;
+    for (const Book& book : library.books()) {
+        if (book.isCheckedOut()) {
+            ++checkedOutBooks;
+        }
+    }
+
+    std::size_t patronsWithFees = 0;
+    int totalFeesOwed = 0;
+    for (const Patron& patron : library.patrons()) {
+        if (patron.owesFees()) {
+            ++patronsWithFees;
+            totalFeesOwed += patron.owedFees();
+        }
+    }
+
+    output << "\nLibrary dashboard\n"
+           << "Books: " << library.books().size()
+           << " total, " << library.books().size() - checkedOutBooks
+           << " available, " << checkedOutBooks << " checked out\n"
+           << "Registered patrons: " << library.patrons().size() << '\n'
+           << "Patrons owing fees: " << patronsWithFees
+           << " ($" << totalFeesOwed << " total)\n"
+           << "Transactions recorded: " << library.transactions().size() << '\n'
+           << "Active reservations: " << library.reservationCount() << '\n';
+}
 
 int main()
 {
@@ -550,5 +588,6 @@ int main()
     for (const std::string& name : library.patronsOwingFees()) {
         std::cout << "- " << name << '\n';
     }
+    displayDashboard(library, std::cout);
     return 0;
 }
