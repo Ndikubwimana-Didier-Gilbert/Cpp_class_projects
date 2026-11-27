@@ -51,6 +51,16 @@ string to_lower(string s) {
     return s;
 }
 
+bool is_letter_word(const string &word) {
+    if (word.empty())
+        return false;
+    for (char character : word) {
+        if (character < 'a' || character > 'z')
+            return false;
+    }
+    return true;
+}
+
 // Smart hint: the unguessed letter that appears most often in the hidden spots.
 char smart_hint(const string &secret, const string &shown, bool guessed[26]) {
     int freq[26];
@@ -250,6 +260,10 @@ int main() {
 
         // Whole-word guess: all or nothing
         if (input.size() > 1) {
+            if (!is_letter_word(input)) {
+                cout << "Enter letters only.\n";
+                continue;
+            }
             if (input == secret) {
                 shown = secret;
             } else {
