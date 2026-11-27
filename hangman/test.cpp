@@ -206,7 +206,7 @@ int main() {
         guessed[c] = false;
 
     int wrong = 0;
-    const int max_wrong = 6;
+    const int max_wrong = 7;
     int hints_left = 2;
     string incorrect_guesses;
     vector<string> incorrect_word_guesses;
