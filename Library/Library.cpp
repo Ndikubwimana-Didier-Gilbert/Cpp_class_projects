@@ -162,6 +162,22 @@ private:
     Date date_;
 };
 
+const char* activityName(Activity activity)
+{
+    return activity == Activity::CheckOut ? "Check out" : "Check in";
+}
+
+std::ostream& operator<<(std::ostream& output, const Transaction& transaction)
+{
+    output << "Activity: " << activityName(transaction.activity()) << '\n'
+           << "Date: " << transaction.date().day << '/'
+           << transaction.date().month << '/' << transaction.date().year << '\n'
+           << "Book: " << transaction.book().title()
+           << " (ISBN " << transaction.book().isbn() << ")\n"
+           << "Patron: " << transaction.patron().userName();
+    return output;
+}
+
 class Library {
 public:
     bool addBook(const Book& book)
@@ -343,6 +359,10 @@ int main()
         sampleBook.isbn(), samplePatron.cardNumber(), Date(28, 11, 2026), std::cout);
     library.checkInBook(
         sampleBook.isbn(), eligiblePatron.cardNumber(), Date(28, 11, 2026), std::cout);
+    std::cout << "\nTransaction history:\n";
+    for (const Transaction& transaction : library.transactions()) {
+        std::cout << transaction << "\n\n";
+    }
     std::cout << "Patrons owing fees:\n";
     for (const std::string& name : library.patronsOwingFees()) {
         std::cout << "- " << name << '\n';
