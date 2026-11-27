@@ -16,7 +16,7 @@ public:
         Library& library,
         std::ostream& messages);
 
-    // Replace the database only after the temporary file is fully written.
+    // Serialize the entire library and replace the database after a full write.
     static bool save(
         const std::string& fileName,
         const Library& library,

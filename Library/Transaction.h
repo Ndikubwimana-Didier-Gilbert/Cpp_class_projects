@@ -16,6 +16,7 @@ enum class Activity {
 // An owned snapshot of one checkout or return event.
 class Transaction {
 public:
+    // Capture the book, patron, action, event date, and due date by value.
     Transaction(
         const Book& book,
         const Patron& patron,
@@ -23,6 +24,7 @@ public:
         const Date& date,
         const Date& dueDate);
 
+    // Access the captured event data without allowing it to be modified.
     const Book& book() const;
     const Patron& patron() const;
     Activity activity() const;
@@ -37,6 +39,7 @@ private:
     Date dueDate_;
 };
 
+// Print the transaction details in a human-readable format.
 std::ostream& operator<<(std::ostream& output, const Transaction& transaction);
 
 #endif

@@ -2,6 +2,9 @@
 
 #include <ostream>
 
+// Book implementation: genre labels, catalog identity, and loan availability.
+
+// Map each supported genre to the label displayed in reports and the menu.
 std::string genreName(Genre genre)
 {
     switch (genre) {
@@ -19,12 +22,14 @@ std::string genreName(Genre genre)
     return "unknown";
 }
 
+// Initialize a placeholder book with no identifying information.
 Book::Book()
     : isbn_(), title_(), author_(), copyrightYear_(0),
       checkedOut_(false), genre_(Genre::Fiction)
 {
 }
 
+// Initialize a new catalog entry as available for checkout.
 Book::Book(
     const std::string& isbn,
     const std::string& title,
@@ -36,6 +41,7 @@ Book::Book(
 {
 }
 
+// Return the stored catalog fields and current checkout state.
 const std::string& Book::isbn() const { return isbn_; }
 const std::string& Book::title() const { return title_; }
 const std::string& Book::author() const { return author_; }
@@ -45,6 +51,7 @@ Genre Book::genre() const { return genre_; }
 
 bool Book::checkOut()
 {
+    // Refuse to transition an already-loaned book into the same state.
     if (checkedOut_) {
         return false;
     }
@@ -54,6 +61,7 @@ bool Book::checkOut()
 
 bool Book::checkIn()
 {
+    // Refuse to transition an already-available book into the same state.
     if (!checkedOut_) {
         return false;
     }
@@ -63,6 +71,7 @@ bool Book::checkIn()
 
 bool Book::operator==(const Book& other) const
 {
+    // ISBN is the catalog's unique key, so other metadata does not affect identity.
     return isbn_ == other.isbn_;
 }
 
@@ -73,6 +82,7 @@ bool Book::operator!=(const Book& other) const
 
 std::ostream& operator<<(std::ostream& output, const Book& book)
 {
+    // Keep this representation focused on the fields required for book display.
     output << "Title: " << book.title() << '\n'
            << "Author: " << book.author() << '\n'
            << "ISBN: " << book.isbn() << '\n'

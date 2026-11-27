@@ -8,8 +8,11 @@
 #include <sstream>
 #include <vector>
 
+// Persistence implementation: encode text fields and safely rebuild/save a Library.
+
 namespace {
 
+// Escape delimiters and line breaks while keeping ordinary text human-readable.
 std::string encode(const std::string& value)
 {
     // Escape record separators and line breaks while leaving ordinary text readable.
@@ -28,6 +31,7 @@ std::string encode(const std::string& value)
     return encoded;
 }
 
+// Convert one hexadecimal digit to its numeric value, or reject it.
 int hexValue(char character)
 {
     if (character >= '0' && character <= '9') {
@@ -42,6 +46,7 @@ int hexValue(char character)
     return -1;
 }
 
+// Decode percent escapes and fail on incomplete or non-hexadecimal escapes.
 bool decode(const std::string& value, std::string& decoded)
 {
     decoded.clear();
@@ -64,6 +69,7 @@ bool decode(const std::string& value, std::string& decoded)
     return true;
 }
 
+// Split a record line while preserving empty fields between delimiters.
 std::vector<std::string> split(const std::string& line)
 {
     std::vector<std::string> fields;
@@ -80,6 +86,7 @@ std::vector<std::string> split(const std::string& line)
     }
 }
 
+// Parse one complete integer field without accepting trailing characters.
 bool integer(const std::string& text, int& value)
 {
     std::istringstream input(text);
@@ -87,6 +94,7 @@ bool integer(const std::string& text, int& value)
     return input && input.peek() == std::char_traits<char>::eof();
 }
 
+// Decode a field only when the requested index is present.
 bool decodeField(
     const std::vector<std::string>& fields,
     std::size_t index,
@@ -95,11 +103,13 @@ bool decodeField(
     return index < fields.size() && decode(fields[index], value);
 }
 
+// Reject impossible date components before constructing a persisted transaction.
 bool validDate(int day, int month, int year)
 {
     return year > 0 && month >= 1 && month <= 12 && day >= 1 && day <= 31;
 }
 
+// Resolve a book record while loading references from later record types.
 const Book* findBook(const Library& library, const std::string& isbn)
 {
     for (const Book& book : library.books()) {
@@ -110,6 +120,7 @@ const Book* findBook(const Library& library, const std::string& isbn)
     return nullptr;
 }
 
+// Resolve a patron record while loading references from later record types.
 const Patron* findPatron(const Library& library, const std::string& cardNumber)
 {
     for (const Patron& patron : library.patrons()) {
@@ -122,6 +133,7 @@ const Patron* findPatron(const Library& library, const std::string& cardNumber)
 
 }  // namespace
 
+// Load and validate every row before replacing the caller's current Library.
 bool LibraryStorage::load(
     const std::string& fileName,
     Library& library,
@@ -167,6 +179,7 @@ bool LibraryStorage::load(
         std::string thirdText;
         bool valid = false;
 
+        // Book rows restore catalog details and the saved availability state.
         if (fields[0] == "BOOK" && fields.size() == 7
             && decodeField(fields, 1, firstText)
             && decodeField(fields, 2, secondText)
@@ -181,6 +194,7 @@ bool LibraryStorage::load(
                 book.checkOut();
             }
             valid = restored.addBook(book);
+        // Patron rows restore identity and the current fee balance.
         } else if (fields[0] == "PATRON" && fields.size() == 4
                    && decodeField(fields, 1, firstText)
                    && decodeField(fields, 2, secondText)
@@ -188,6 +202,7 @@ bool LibraryStorage::load(
             Patron patron(firstText, secondText);
             patron.setOwedFees(first);
             valid = restored.addPatron(patron);
+        // Transaction rows refer to previously loaded books and patrons by ID.
         } else if (fields[0] == "TRANSACTION" && fields.size() == 10
                    && decodeField(fields, 1, firstText)
                    && decodeField(fields, 2, secondText)
@@ -206,6 +221,7 @@ bool LibraryStorage::load(
                 const Book* book = findBook(restored, firstText);
                 const Patron* patron = findPatron(restored, secondText);
                 if (book != nullptr && patron != nullptr) {
+                    // Recreate the book's event-time availability for the snapshot.
                     Book transactionBook(*book);
                     const Activity activity = first == 0
                         ? Activity::CheckOut : Activity::CheckIn;
@@ -224,6 +240,7 @@ bool LibraryStorage::load(
                     valid = true;
                 }
             }
+        // Repeated reservation rows preserve each book's FIFO queue order.
         } else if (fields[0] == "RESERVATION" && fields.size() == 3
                    && decodeField(fields, 1, firstText)
                    && decodeField(fields, 2, secondText)) {
@@ -232,6 +249,7 @@ bool LibraryStorage::load(
                 restored.reservations_[firstText].push_back(secondText);
                 valid = true;
             }
+        // One challenge row restores the goal and progress for a patron.
         } else if (fields[0] == "CHALLENGE" && fields.size() == 4
                    && decodeField(fields, 1, firstText)
                    && integer(fields[2], first)
@@ -257,11 +275,13 @@ bool LibraryStorage::load(
         return false;
     }
 
+    // Commit parsed state only after the entire file has passed validation.
     library = restored;
     messages << "[OK] Library data loaded from " << fileName << ".\n";
     return true;
 }
 
+// Write all library records to a temporary file before replacing the database.
 bool LibraryStorage::save(
     const std::string& fileName,
     const Library& library,
@@ -274,6 +294,7 @@ bool LibraryStorage::save(
         return false;
     }
 
+    // The version marker lets the loader reject incompatible record layouts.
     output << "LIBRARY_DATA_V1\n";
     for (const Book& book : library.books_) {
         output << "BOOK|" << encode(book.isbn()) << '|'

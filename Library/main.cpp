@@ -8,14 +8,18 @@
 #include <string>
 #include <vector>
 
+// Console application entry point and presentation layer for the Library model.
+
 namespace {
 
+// Read one full line so names and titles may contain spaces.
 bool readLine(const std::string& prompt, std::string& value)
 {
     std::cout << "  > " << prompt;
     return static_cast<bool>(std::getline(std::cin, value));
 }
 
+// Re-prompt until the user enters one complete integer or reaches end-of-input.
 bool readInteger(const std::string& prompt, int& value)
 {
     std::string line;
@@ -30,6 +34,7 @@ bool readInteger(const std::string& prompt, int& value)
     return false;
 }
 
+// Convert the computer's local calendar date to the model's Date representation.
 Date currentDate()
 {
     const std::time_t now = std::time(nullptr);
@@ -40,6 +45,7 @@ Date currentDate()
     return Date(local->tm_mday, local->tm_mon + 1, local->tm_year + 1900);
 }
 
+// Draw a bordered heading used to separate menu sections and individual tasks.
 void displaySection(const std::string& title)
 {
     const std::size_t width = 54;
@@ -51,6 +57,7 @@ void displaySection(const std::string& title)
     std::cout << " |\n+" << std::string(width, '-') << "+\n";
 }
 
+// Print the complete menu, grouped by the kind of library operation.
 void displayMenu()
 {
     std::cout << "\n+------------------------------------------------------+\n"
@@ -71,6 +78,7 @@ void displayMenu()
               << "+------------------------------------------------------+\n";
 }
 
+// Display all catalog entries with their current availability.
 void listBooks(const Library& library)
 {
     displaySection("BOOK CATALOG");
@@ -91,6 +99,7 @@ void listBooks(const Library& library)
     }
 }
 
+// Display registered patrons and their outstanding fee balances.
 void listPatrons(const Library& library)
 {
     displaySection("REGISTERED PATRONS");
@@ -104,6 +113,7 @@ void listPatrons(const Library& library)
     }
 }
 
+// Gather book details, validate required values, and add the catalog record.
 bool addBook(Library& library)
 {
     displaySection("ADD A BOOK");
@@ -141,6 +151,7 @@ bool addBook(Library& library)
     return true;
 }
 
+// Gather a patron's identity and register their unique card number.
 bool addPatron(Library& library)
 {
     displaySection("REGISTER A PATRON");
@@ -162,12 +173,14 @@ bool addPatron(Library& library)
     return true;
 }
 
+// Read the two identifiers shared by checkout, return, and reservation actions.
 bool promptIdentifiers(std::string& isbn, std::string& cardNumber)
 {
     return readLine("Book ISBN: ", isbn)
         && readLine("Patron card number: ", cardNumber);
 }
 
+// Dispatch one menu selection; false means input ended or the model rejected it.
 bool handleChoice(Library& library, int choice)
 {
     std::string isbn;
@@ -261,6 +274,7 @@ bool handleChoice(Library& library, int choice)
 
 }  // namespace
 
+// Load persisted state, run the menu until exit/EOF, then save the final state.
 int main()
 {
     const std::string dataFile = "library_data.txt";

@@ -11,7 +11,7 @@
 // Print aggregate counts and fee totals for the supplied library.
 void displayDashboard(const Library& library, std::ostream& output);
 
-// Recommend available books in the patron's most frequently borrowed genre.
+// Recommend available, not-yet-borrowed books in the patron's top checkout genre.
 std::vector<Book> recommendBooks(const Library& library, const std::string& cardNumber);
 
 #endif

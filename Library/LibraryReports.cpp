@@ -4,8 +4,11 @@
 
 #include <ostream>
 
+// Reporting implementation: dashboard aggregation and genre-based suggestions.
+
 namespace {
 
+// Convert a genre enum to the matching slot in the five-element count array.
 int genreIndex(Genre genre)
 {
     switch (genre) {
@@ -25,6 +28,7 @@ int genreIndex(Genre genre)
 
 }  // namespace
 
+// Count book availability, outstanding balances, transactions, and reservations.
 void displayDashboard(const Library& library, std::ostream& output)
 {
     std::size_t checkedOutBooks = 0;
@@ -58,8 +62,10 @@ void displayDashboard(const Library& library, std::ostream& output)
            << "+------------------------------------------------------+\n";
 }
 
+// Suggest available books in the patron's most frequently checked-out genre.
 std::vector<Book> recommendBooks(const Library& library, const std::string& cardNumber)
 {
+    // Checkout events provide the reading history used to choose a genre.
     int genreCounts[5] = {};
     for (const Transaction& transaction : library.transactions()) {
         if (transaction.activity() == Activity::CheckOut
@@ -71,6 +77,7 @@ std::vector<Book> recommendBooks(const Library& library, const std::string& card
         }
     }
 
+    // Keep the first genre in enum order when two genres have equal counts.
     int favoriteGenre = -1;
     for (int i = 0; i < 5; ++i) {
         if (genreCounts[i] > 0
@@ -82,6 +89,7 @@ std::vector<Book> recommendBooks(const Library& library, const std::string& card
         return std::vector<Book>();
     }
 
+    // Remember all previously checked-out ISBNs so suggestions are new to the patron.
     std::vector<std::string> previouslyBorrowed;
     for (const Transaction& transaction : library.transactions()) {
         if (transaction.activity() == Activity::CheckOut

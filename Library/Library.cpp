@@ -4,6 +4,9 @@
 
 #include <ostream>
 
+// Library implementation: enforce circulation rules and update the owned records.
+
+// Add a catalog entry unless another book already has the same ISBN.
 bool Library::addBook(const Book& book)
 {
     for (const Book& existing : books_) {
@@ -15,6 +18,7 @@ bool Library::addBook(const Book& book)
     return true;
 }
 
+// Register a patron unless their card number is already in use.
 bool Library::addPatron(const Patron& patron)
 {
     for (const Patron& existing : patrons_) {
@@ -26,6 +30,7 @@ bool Library::addPatron(const Patron& patron)
     return true;
 }
 
+// Start one positive-goal challenge for an existing patron.
 bool Library::startReadingChallenge(
     const std::string& cardNumber,
     int bookGoal,
@@ -50,6 +55,7 @@ bool Library::startReadingChallenge(
     return true;
 }
 
+// Apply a valid partial or full payment to a patron's current fee balance.
 bool Library::payFees(
     const std::string& cardNumber,
     int amount,
@@ -72,6 +78,7 @@ bool Library::payFees(
     return true;
 }
 
+// Append an eligible patron to the queue for a currently checked-out book.
 bool Library::reserveBook(
     const std::string& isbn,
     const std::string& cardNumber,
@@ -111,6 +118,7 @@ bool Library::reserveBook(
     return true;
 }
 
+// Validate eligibility, update book state, consume a reservation, and record a loan.
 bool Library::checkOutBook(
     const std::string& isbn,
     const std::string& cardNumber,
@@ -158,6 +166,8 @@ bool Library::checkOutBook(
     return true;
 }
 
+// Validate the current borrower, assess any late fee, record the return, and
+// advance the reader's challenge while preserving the next reservation.
 bool Library::checkInBook(
     const std::string& isbn,
     const std::string& cardNumber,
@@ -244,6 +254,7 @@ bool Library::checkInBook(
 
 std::vector<std::string> Library::patronsOwingFees() const
 {
+    // Collect display names for patrons whose balances are non-zero.
     std::vector<std::string> names;
     for (const Patron& patron : patrons_) {
         if (patron.owesFees()) {
@@ -253,10 +264,12 @@ std::vector<std::string> Library::patronsOwingFees() const
     return names;
 }
 
+// Provide const access to collections for reports, the menu, and persistence.
 const std::vector<Book>& Library::books() const { return books_; }
 const std::vector<Patron>& Library::patrons() const { return patrons_; }
 const std::vector<Transaction>& Library::transactions() const { return transactions_; }
 
+// Return the queue for an ISBN, or a shared empty vector when it has none.
 const std::vector<std::string>& Library::reservationQueue(const std::string& isbn) const
 {
     static const std::vector<std::string> noReservations;
@@ -265,6 +278,7 @@ const std::vector<std::string>& Library::reservationQueue(const std::string& isb
     return queue == reservations_.end() ? noReservations : queue->second;
 }
 
+// Look up a patron's challenge without creating one as a side effect.
 const ReadingChallenge* Library::readingChallenge(const std::string& cardNumber) const
 {
     std::map<std::string, ReadingChallenge>::const_iterator challenge =
@@ -272,6 +286,7 @@ const ReadingChallenge* Library::readingChallenge(const std::string& cardNumber)
     return challenge == readingChallenges_.end() ? nullptr : &challenge->second;
 }
 
+// Sum the number of patrons waiting across every book's reservation queue.
 std::size_t Library::reservationCount() const
 {
     std::size_t count = 0;
@@ -281,6 +296,7 @@ std::size_t Library::reservationCount() const
     return count;
 }
 
+// Find a mutable book record by its unique ISBN.
 Book* Library::findBook(const std::string& isbn)
 {
     for (Book& book : books_) {
@@ -291,6 +307,7 @@ Book* Library::findBook(const std::string& isbn)
     return nullptr;
 }
 
+// Find a mutable patron record by their unique card number.
 Patron* Library::findPatron(const std::string& cardNumber)
 {
     for (Patron& patron : patrons_) {
