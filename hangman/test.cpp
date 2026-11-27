@@ -34,6 +34,26 @@ int calculate_round_score(const RoundResult &result) {
     return result.word_length * 100 + difficulty_bonus + remaining_lives * 50;
 }
 
+const char *difficulty_name(int max_wrong) {
+    if (max_wrong == 9)
+        return "Easy";
+    if (max_wrong == 7)
+        return "Medium";
+    return "Hard";
+}
+
+void display_scoreboard(const RoundResult &result, int total_score,
+                        int current_streak, int best_streak) {
+    cout << "\n--- Round scoreboard ---\n";
+    cout << "Result: " << (result.won ? "Win" : "Loss") << '\n';
+    cout << "Difficulty: " << difficulty_name(result.max_wrong) << '\n';
+    cout << "Round score: " << result.score << '\n';
+    cout << "Total score: " << total_score << '\n';
+    cout << "Hints used: " << result.hints_used << '\n';
+    cout << "Win streak: " << current_streak
+         << " | Best streak: " << best_streak << '\n';
+}
+
 int getRandomInt(int max) {
     // Seeded only once when the function is first called
     static std::random_device rd;
@@ -393,7 +413,6 @@ RoundResult play_game() {
         cout << "\nYou won! The word was '" << secret << "'.\n";
     else
         cout << "\nYou lost. The word was '" << secret << "'.\n";
-    cout << "Round score: " << result.score << '\n';
 
     return result;
 }
@@ -429,9 +448,7 @@ int main() {
         } else {
             current_streak = 0;
         }
-        cout << "Total score: " << total_score << '\n';
-        cout << "Win streak: " << current_streak
-             << " | Best streak: " << best_streak << '\n';
+        display_scoreboard(result, total_score, current_streak, best_streak);
         if (!ask_to_play_again())
             break;
     }
