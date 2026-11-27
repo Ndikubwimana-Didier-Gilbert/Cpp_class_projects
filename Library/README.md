@@ -1,85 +1,66 @@
-# Library Management Demo
+# Library Management System
 
-This C++11 program demonstrates the Library Management System assignment.
-It models books, patrons, transactions, and library operations in
-`Library.cpp`, then runs a predefined example from `main()`.
+This C++11 console application lets a librarian manage books, patrons, loans,
+reservations, fees, and reading challenges. Data is saved in the plain-text
+`library_data.txt` file in the directory where the program is run.
 
 ## Build and run
 
-From the repository root, compile the program:
+From the repository root, compile all application modules:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -pedantic \
   Library/main.cpp Library/Book.cpp Library/Patron.cpp Library/Date.cpp \
   Library/Transaction.cpp Library/ReadingChallenge.cpp Library/Library.cpp \
-  Library/LibraryReports.cpp -o /tmp/library_demo
+  Library/LibraryReports.cpp Library/LibraryStorage.cpp -o /tmp/library_app
 ```
 
-Run the compiled program:
+Run the app:
 
 ```sh
-/tmp/library_demo
+/tmp/library_app
 ```
 
-No extra libraries or input are required.
+On its first run, the app starts with an empty library. Use the menu to add
+books and register patrons before checking books out or reserving them. Choose
+`0` to save and exit. Successful changes are also saved as they happen, and
+the app loads the saved records automatically at the next launch. Keep
+`library_data.txt` to retain the library; back it up like any other important
+data file.
 
-## Important: the example is not interactive
+## Menu
 
-The program currently runs a fixed demonstration; it does not display a menu or
-ask you to enter books, patrons, or dates. Each time it runs, it creates the
-same sample library in memory and performs the example operations. The data is
-not saved when the program exits.
+- **List books / List patrons:** display registered records and availability
+  or fee balances.
+- **Add a book / Register a patron:** enter book details or a patron's name
+  and unique card number.
+- **Check out / Return a book:** enter the book ISBN and patron card number.
+  The application uses the computer's current date and applies the 14-day loan
+  period and late fees.
+- **Reserve a book:** queue a registered patron for a checked-out book.
+- **Pay fees:** enter the patron card number and a payment amount in dollars.
+- **Transaction history, patrons with fees, recommendations, dashboard:**
+  view the corresponding library reports.
+- **Start a reading challenge:** set a registered patron's return goal.
 
-To try different records or operations, edit the sample books, patrons, dates,
-and method calls in `main()` in `main.cpp`, then compile and run again.
+## Data file
 
-## What the demonstration does
-
-When run, the example:
-
-1. Creates several books and patrons, including one patron with unpaid fees.
-2. Attempts a checkout for the patron with fees (rejected), then checks out a
-   book for an eligible patron.
-3. Adds two patrons to the reservation queue. On return, only the next patron
-   in the queue can check out the book.
-4. Records checkouts and returns with dates. Each checkout has a 14-day loan
-   period; a late return adds a fee of $1 per overdue day.
-5. Pays one patron's fees and shows the remaining balance.
-6. Prints the transaction history, personalized book recommendations, patrons
-   who still owe fees, reading-challenge progress, and a library dashboard.
-
-## Features
-
-- **Books:** store ISBN, title, author, copyright year, genre, and checkout
-  status. Books compare equal when their ISBNs match.
-- **Patrons:** store a name, card number, and fee balance. Patrons with unpaid
-  fees cannot check out or reserve books.
-- **Checkout and check-in:** require registered records, prevent double
-  checkout, and ensure only the recorded borrower can return a book.
-- **Reservations:** patrons can queue for a checked-out book. The queue is
-  first-in, first-out.
-- **Due dates and fees:** books are due 14 days after checkout; late fees are
-  calculated at $1 per day. `payFees` accepts partial or full payments.
-- **Transactions:** each checkout and check-in records the book, patron,
-  activity, date, and due date.
-- **Recommendations:** suggest available books in the genre a patron has
-  borrowed most often, excluding books they have borrowed before.
-- **Reading challenge:** a patron can set a return goal; successful check-ins
-  advance their progress.
-- **Dashboard:** summarizes book availability, patron fee balances, transaction
-  count, and active reservations.
+`library_data.txt` is a readable, line-oriented text database. It stores books,
+patrons and fee balances, transaction history, reservation order, and reading
+challenge progress. The app writes a temporary file before replacing the
+database to reduce the chance of losing the previous save if writing fails.
+Do not edit the file while the program is running. If the file is malformed,
+the program reports the problem rather than silently replacing its contents.
 
 ## Code guide
 
 - `Book.h/.cpp` define book data, state changes, ISBN equality, and display.
 - `Patron.h/.cpp` define patron data and fee handling.
-- `Date.h/.cpp` define dates and loan/late-date calculations.
+- `Date.h/.cpp` define dates, loan due dates, and late-date calculations.
 - `Transaction.h/.cpp` store and print checkout/check-in records.
 - `ReadingChallenge.h/.cpp` track a patron's reading goal.
 - `Library.h/.cpp` manage books, patrons, loans, fees, reservations, and
   challenges.
 - `LibraryReports.h/.cpp` generate recommendations and the dashboard.
-- `main.cpp` sets up and runs the fixed example.
-
-To change the loan period or fee calculation, edit `Library.cpp`. To change
-recommendation or dashboard logic, edit `LibraryReports.cpp`.
+- `LibraryStorage.h/.cpp` load and save the plain-text database.
+- `main.cpp` provides the interactive console menu.

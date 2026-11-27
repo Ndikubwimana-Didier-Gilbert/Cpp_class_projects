@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+class LibraryStorage;
+
 class Library {
 public:
     bool addBook(const Book& book);
@@ -49,6 +51,8 @@ public:
     std::size_t reservationCount() const;
 
 private:
+    friend class LibraryStorage;
+
     Book* findBook(const std::string& isbn);
     Patron* findPatron(const std::string& cardNumber);
 
