@@ -2,6 +2,7 @@
 #include <string>
 #include <cctype>
 #include <random>
+#include <sstream>
 #include <vector>
 using namespace std;
 // Hangman Game
@@ -71,6 +72,25 @@ char smart_hint(const string &secret, const string &shown, bool guessed[26]) {
     if (best == -1)
         return '\0';
     return 'a' + best;
+}
+
+bool read_category_choice(int category_count, int &option) {
+    while (true) {
+        cout << "Choose a category: ";
+        string input;
+        if (!getline(cin, input))
+            return false;
+
+        istringstream input_stream(input);
+        char extra_character;
+        if (!(input_stream >> option) || (input_stream >> extra_character)
+            || option < 1 || option > category_count) {
+            cout << "Invalid choice. Enter a number from 1 to "
+                 << category_count << ".\n";
+            continue;
+        }
+        return true;
+    }
 }
 
 int main() {
@@ -144,12 +164,11 @@ int main() {
     };
 
     cout << "\n=== HANGMAN ===\n";
-    cout << "1. Countries\n2. Animals\n3. Fruits\nChoose a category: ";
+    cout << "1. Countries\n2. Animals\n3. Fruits\n";
     int option;
-    cin >> option;
-    if (option < 1 || option > num_categories) {
-        cout << "Invalid choice.\n";
-        return 1;
+    if (!read_category_choice(num_categories, option)) {
+        cout << "\nNo category selected. Exiting the game.\n";
+        return 0;
     }
 
     // Simple "random" pick: use the number of characters typed in the category choice
