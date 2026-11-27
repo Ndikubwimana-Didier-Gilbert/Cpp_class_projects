@@ -85,6 +85,25 @@ char smart_hint(const string &secret, const string &shown, bool guessed[26]) {
     return 'a' + best;
 }
 
+void display_incorrect_guesses(const string &letters, const vector<string> &words) {
+    cout << "Incorrect guesses: ";
+    if (letters.empty()) {
+        cout << "none";
+    } else {
+        for (char letter : letters)
+            cout << letter << ' ';
+    }
+
+    cout << "\nIncorrect word guesses: ";
+    if (words.empty()) {
+        cout << "none";
+    } else {
+        for (const string &word : words)
+            cout << word << ' ';
+    }
+    cout << '\n';
+}
+
 bool read_category_choice(int category_count, int &option) {
     while (true) {
         cout << "Choose a category: ";
@@ -218,21 +237,8 @@ int main() {
             cout << shown[k] << ' ';
 
         cout << "\nLives: " << (max_wrong - wrong) << " | Hints: " << hints_left;
-        cout << "\nIncorrect guesses: ";
-        if (incorrect_guesses.empty()) {
-            cout << "none";
-        } else {
-            for (char letter : incorrect_guesses)
-                cout << letter << ' ';
-        }
-        cout << "\nIncorrect word guesses: ";
-        if (incorrect_word_guesses.empty()) {
-            cout << "none";
-        } else {
-            for (const string& word : incorrect_word_guesses)
-                cout << word << ' ';
-        }
         cout << '\n';
+        display_incorrect_guesses(incorrect_guesses, incorrect_word_guesses);
 
         cout << "Guess a letter, the whole word, or '?' for a smart hint: ";
         string input;
@@ -311,6 +317,7 @@ int main() {
     }
 
     cout << "\n" << hang_tree[wrong];
+    display_incorrect_guesses(incorrect_guesses, incorrect_word_guesses);
     if (shown == secret)
         cout << "\nYou won! The word was '" << secret << "'.\n";
     else
