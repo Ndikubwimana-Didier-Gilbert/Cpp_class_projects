@@ -109,7 +109,7 @@ bool read_category_choice(int category_count, int &option) {
     }
 }
 
-int main() {
+bool play_game() {
     const int num_categories = 3;
 
     string countries[] = {"scotland", "denmark", "portugal", "ethiopia", "botswana","ghana","rwanda"};
@@ -179,8 +179,7 @@ int main() {
     cout << "1. Countries\n2. Animals\n3. Fruits\n";
     int option;
     if (!read_category_choice(num_categories, option)) {
-        cout << "\nNo category selected. Exiting the game.\n";
-        return 0;
+        return false;
     }
 
     int index;
@@ -221,11 +220,15 @@ int main() {
 
         cout << "Guess a letter, the whole word, or '?' for a smart hint: ";
         string input;
-        if (!(cin >> input)) {
+        if (!getline(cin, input)) {
             cout << "\nInput ended. Exiting the game.\n";
-            return 0;
+            return false;
         }
         input = to_lower(input);
+        if (input.empty()) {
+            cout << "Please enter a guess.\n";
+            continue;
+        }
 
         // Smart hint: costs one life, reveals the most useful letter
         if (input == "?") {
@@ -302,5 +305,28 @@ int main() {
     else
         cout << "\nYou lost. The word was '" << secret << "'.\n";
 
+    return true;
+}
+
+bool ask_to_play_again() {
+    while (true) {
+        cout << "Play again? (y/n): ";
+        string answer;
+        if (!getline(cin, answer))
+            return false;
+        if (answer == "y" || answer == "Y")
+            return true;
+        if (answer == "n" || answer == "N")
+            return false;
+        cout << "Please enter y or n.\n";
+    }
+}
+
+int main() {
+    cout << "Welcome to Hangman!\n";
+    while (play_game()) {
+        if (!ask_to_play_again())
+            break;
+    }
     return 0;
 }
