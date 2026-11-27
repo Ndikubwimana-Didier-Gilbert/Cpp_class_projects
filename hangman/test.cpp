@@ -6,6 +6,19 @@
 using namespace std;
 // Hangman Game
 
+struct RoundResult {
+    bool completed;
+    bool won;
+    int max_wrong;
+    int mistakes;
+    int hints_used;
+    int word_length;
+
+    RoundResult()
+        : completed(false), won(false), max_wrong(0), mistakes(0),
+          hints_used(0), word_length(0) {}
+};
+
 int getRandomInt(int max) {
     // Seeded only once when the function is first called
     static std::random_device rd;
@@ -136,7 +149,8 @@ bool read_difficulty(int &max_wrong) {
     }
 }
 
-bool play_game() {
+RoundResult play_game() {
+    RoundResult result;
     const int num_categories = 3;
     const int max_drawing_stage = 9;
 
@@ -226,12 +240,13 @@ bool play_game() {
     cout << "\n=== HANGMAN ===\n";
     int max_wrong;
     if (!read_difficulty(max_wrong))
-        return false;
+        return result;
+    result.max_wrong = max_wrong;
 
     cout << "1. Countries\n2. Animals\n3. Fruits\n";
     int option;
     if (!read_category_choice(num_categories, option)) {
-        return false;
+        return result;
     }
 
     int index;
@@ -250,6 +265,7 @@ bool play_game() {
     }
 
     string shown(secret.size(), '_');
+    result.word_length = static_cast<int>(secret.size());
     bool guessed[26];
     for (int c = 0; c < 26; c++)
         guessed[c] = false;
@@ -274,7 +290,7 @@ bool play_game() {
         string input;
         if (!getline(cin, input)) {
             cout << "\nInput ended. Exiting the game.\n";
-            return false;
+            return result;
         }
         input = to_lower(input);
         if (input.empty()) {
@@ -353,12 +369,16 @@ bool play_game() {
     const int final_drawing_stage = wrong * max_drawing_stage / max_wrong;
     cout << "\n" << hang_tree[final_drawing_stage];
     display_incorrect_guesses(incorrect_guesses, incorrect_word_guesses);
-    if (shown == secret)
+    result.completed = true;
+    result.won = shown == secret;
+    result.mistakes = wrong;
+    result.hints_used = 2 - hints_left;
+    if (result.won)
         cout << "\nYou won! The word was '" << secret << "'.\n";
     else
         cout << "\nYou lost. The word was '" << secret << "'.\n";
 
-    return true;
+    return result;
 }
 
 bool ask_to_play_again() {
@@ -377,7 +397,10 @@ bool ask_to_play_again() {
 
 int main() {
     cout << "Welcome to Hangman!\n";
-    while (play_game()) {
+    while (true) {
+        const RoundResult result = play_game();
+        if (!result.completed)
+            break;
         if (!ask_to_play_again())
             break;
     }
