@@ -231,6 +231,69 @@ public:
         return true;
     }
 
+    bool checkInBook(
+        const std::string& isbn,
+        const std::string& cardNumber,
+        const Date& date,
+        std::ostream& messages)
+    {
+        Book* requestedBook = nullptr;
+        for (Book& book : books_) {
+            if (book.isbn() == isbn) {
+                requestedBook = &book;
+                break;
+            }
+        }
+        if (requestedBook == nullptr) {
+            messages << "Cannot check in: book is not in the library.\n";
+            return false;
+        }
+
+        Patron* returningPatron = nullptr;
+        for (Patron& patron : patrons_) {
+            if (patron.cardNumber() == cardNumber) {
+                returningPatron = &patron;
+                break;
+            }
+        }
+        if (returningPatron == nullptr) {
+            messages << "Cannot check in: patron is not registered.\n";
+            return false;
+        }
+        if (!requestedBook->isCheckedOut()) {
+            messages << "Cannot check in: book is not checked out.\n";
+            return false;
+        }
+
+        std::string borrowerCard;
+        bool checkoutFound = false;
+        for (std::vector<Transaction>::const_reverse_iterator transaction =
+                 transactions_.rbegin();
+             transaction != transactions_.rend(); ++transaction) {
+            if (transaction->book().isbn() == isbn) {
+                if (transaction->activity() == Activity::CheckOut) {
+                    borrowerCard = transaction->patron().cardNumber();
+                    checkoutFound = true;
+                }
+                break;
+            }
+        }
+        if (!checkoutFound || borrowerCard != cardNumber) {
+            messages << "Cannot check in: this patron did not check out the book.\n";
+            return false;
+        }
+        if (!requestedBook->checkIn()) {
+            messages << "Cannot check in: book is already available.\n";
+            return false;
+        }
+
+        transactions_.push_back(
+            Transaction(*requestedBook, *returningPatron, Activity::CheckIn, date));
+        messages << "Check-in recorded for " << returningPatron->userName()
+                 << ": " << requestedBook->title() << ".\n";
+        return true;
+    }
+
     std::vector<std::string> patronsOwingFees() const
     {
         std::vector<std::string> names;
@@ -276,6 +339,10 @@ int main()
         sampleBook.isbn(), samplePatron.cardNumber(), Date(27, 11, 2026), std::cout);
     library.checkOutBook(
         sampleBook.isbn(), eligiblePatron.cardNumber(), Date(27, 11, 2026), std::cout);
+    library.checkInBook(
+        sampleBook.isbn(), samplePatron.cardNumber(), Date(28, 11, 2026), std::cout);
+    library.checkInBook(
+        sampleBook.isbn(), eligiblePatron.cardNumber(), Date(28, 11, 2026), std::cout);
     std::cout << "Patrons owing fees:\n";
     for (const std::string& name : library.patronsOwingFees()) {
         std::cout << "- " << name << '\n';
