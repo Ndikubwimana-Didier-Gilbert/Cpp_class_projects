@@ -306,6 +306,28 @@ public:
         return true;
     }
 
+    bool payFees(
+        const std::string& cardNumber,
+        int amount,
+        std::ostream& messages)
+    {
+        Patron* payingPatron = findPatron(cardNumber);
+        if (payingPatron == nullptr) {
+            messages << "Cannot process payment: patron is not registered.\n";
+            return false;
+        }
+        if (amount <= 0 || amount > payingPatron->owedFees()) {
+            messages << "Cannot process payment: enter an amount from $1 to $"
+                     << payingPatron->owedFees() << ".\n";
+            return false;
+        }
+
+        payingPatron->setOwedFees(payingPatron->owedFees() - amount);
+        messages << payingPatron->userName() << " paid $" << amount
+                 << "; remaining fees: $" << payingPatron->owedFees() << ".\n";
+        return true;
+    }
+
     bool reserveBook(
         const std::string& isbn,
         const std::string& cardNumber,
@@ -729,6 +751,8 @@ int main()
         recommendedBookOne.isbn(), eligiblePatron.cardNumber(), Date(31, 12, 2026), std::cout);
     library.checkInBook(
         recommendedBookOne.isbn(), eligiblePatron.cardNumber(), Date(1, 1, 2027), std::cout);
+    library.payFees(
+        firstWaitlistedPatron.cardNumber(), 8, std::cout);
     std::cout << "\nTransaction history:\n";
     for (const Transaction& transaction : library.transactions()) {
         std::cout << transaction << "\n\n";
