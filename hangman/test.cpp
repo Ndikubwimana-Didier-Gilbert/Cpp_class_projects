@@ -415,12 +415,23 @@ bool ask_to_play_again() {
 int main() {
     cout << "Welcome to Hangman!\n";
     int total_score = 0;
+    int current_streak = 0;
+    int best_streak = 0;
     while (true) {
         const RoundResult result = play_game();
         if (!result.completed)
             break;
         total_score += result.score;
+        if (result.won) {
+            current_streak++;
+            if (current_streak > best_streak)
+                best_streak = current_streak;
+        } else {
+            current_streak = 0;
+        }
         cout << "Total score: " << total_score << '\n';
+        cout << "Win streak: " << current_streak
+             << " | Best streak: " << best_streak << '\n';
         if (!ask_to_play_again())
             break;
     }
