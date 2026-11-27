@@ -109,8 +109,36 @@ bool read_category_choice(int category_count, int &option) {
     }
 }
 
+bool read_difficulty(int &max_wrong) {
+    while (true) {
+        cout << "Choose difficulty (1. Easy - 9 mistakes, 2. Medium - 7, "
+                "3. Hard - 5): ";
+        string input;
+        if (!getline(cin, input))
+            return false;
+
+        istringstream input_stream(input);
+        char extra_character;
+        int option;
+        if (!(input_stream >> option) || (input_stream >> extra_character)
+            || option < 1 || option > 3) {
+            cout << "Invalid choice. Enter 1, 2, or 3.\n";
+            continue;
+        }
+
+        if (option == 1)
+            max_wrong = 9;
+        else if (option == 2)
+            max_wrong = 7;
+        else
+            max_wrong = 5;
+        return true;
+    }
+}
+
 bool play_game() {
     const int num_categories = 3;
+    const int max_drawing_stage = 9;
 
     string countries[] = {"scotland", "denmark", "portugal", "ethiopia", "botswana","ghana","rwanda"};
     string animals[]   = {"elephant", "zebra", "goat", "hen", "cheetah"};
@@ -127,6 +155,20 @@ bool play_game() {
         "--------------\n"
         "|     |       \n"
         "|             \n"
+        "|             \n"
+        "|             \n"
+        "|             \n"
+        "****************************\n",
+        "--------------\n"
+        "|     |-----  \n"
+        "|             \n"
+        "|             \n"
+        "|             \n"
+        "|             \n"
+        "****************************\n",
+        "--------------\n"
+        "|     |-----  \n"
+        "|     |       \n"
         "|             \n"
         "|             \n"
         "|             \n"
@@ -176,6 +218,10 @@ bool play_game() {
     };
 
     cout << "\n=== HANGMAN ===\n";
+    int max_wrong;
+    if (!read_difficulty(max_wrong))
+        return false;
+
     cout << "1. Countries\n2. Animals\n3. Fruits\n";
     int option;
     if (!read_category_choice(num_categories, option)) {
@@ -203,13 +249,13 @@ bool play_game() {
         guessed[c] = false;
 
     int wrong = 0;
-    const int max_wrong = 7;
     int hints_left = 2;
     string incorrect_guesses;
     vector<string> incorrect_word_guesses;
 
     while (wrong < max_wrong && shown.find('_') != string::npos) {
-        cout << "\n" << hang_tree[wrong];
+        const int drawing_stage = wrong * max_drawing_stage / max_wrong;
+        cout << "\n" << hang_tree[drawing_stage];
         cout << "\nWord: ";
         for (int k = 0; k < (int)shown.size(); k++)
             cout << shown[k] << ' ';
@@ -298,7 +344,8 @@ bool play_game() {
         }
     }
 
-    cout << "\n" << hang_tree[wrong];
+    const int final_drawing_stage = wrong * max_drawing_stage / max_wrong;
+    cout << "\n" << hang_tree[final_drawing_stage];
     display_incorrect_guesses(incorrect_guesses, incorrect_word_guesses);
     if (shown == secret)
         cout << "\nYou won! The word was '" << secret << "'.\n";
