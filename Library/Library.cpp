@@ -139,6 +139,39 @@ struct Date {
         : day(dayValue), month(monthValue), year(yearValue) {}
 };
 
+bool isLeapYear(int year)
+{
+    return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
+}
+
+int daysInMonth(int month, int year)
+{
+    static const int days[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month == 2 && isLeapYear(year)) {
+        return 29;
+    }
+    return days[month - 1];
+}
+
+Date addDays(Date date, int days)
+{
+    while (days > 0) {
+        const int remainingInMonth = daysInMonth(date.month, date.year) - date.day;
+        if (days <= remainingInMonth) {
+            date.day += days;
+            days = 0;
+        } else {
+            days -= remainingInMonth + 1;
+            date.day = 1;
+            if (++date.month > 12) {
+                date.month = 1;
+                ++date.year;
+            }
+        }
+    }
+    return date;
+}
+
 enum class Activity {
     CheckOut,
     CheckIn
@@ -146,8 +179,14 @@ enum class Activity {
 
 class Transaction {
 public:
-    Transaction(const Book& book, const Patron& patron, Activity activity, const Date& date)
-        : book_(book), patron_(patron), activity_(activity), date_(date)
+    Transaction(
+        const Book& book,
+        const Patron& patron,
+        Activity activity,
+        const Date& date,
+        const Date& dueDate)
+        : book_(book), patron_(patron), activity_(activity), date_(date),
+          dueDate_(dueDate)
     {
     }
 
@@ -155,13 +194,20 @@ public:
     const Patron& patron() const { return patron_; }
     Activity activity() const { return activity_; }
     const Date& date() const { return date_; }
+    const Date& dueDate() const { return dueDate_; }
 
 private:
     Book book_;
     Patron patron_;
     Activity activity_;
     Date date_;
+    Date dueDate_;
 };
+
+void printDate(std::ostream& output, const Date& date)
+{
+    output << date.day << '/' << date.month << '/' << date.year;
+}
 
 const char* activityName(Activity activity)
 {
@@ -171,9 +217,11 @@ const char* activityName(Activity activity)
 std::ostream& operator<<(std::ostream& output, const Transaction& transaction)
 {
     output << "Activity: " << activityName(transaction.activity()) << '\n'
-           << "Date: " << transaction.date().day << '/'
-           << transaction.date().month << '/' << transaction.date().year << '\n'
-           << "Book: " << transaction.book().title()
+           << "Date: ";
+    printDate(output, transaction.date());
+    output << "\nDue date: ";
+    printDate(output, transaction.dueDate());
+    output << "\nBook: " << transaction.book().title()
            << " (ISBN " << transaction.book().isbn() << ")\n"
            << "Patron: " << transaction.patron().userName();
     return output;
@@ -291,10 +339,12 @@ public:
         if (reservation != reservations_.end() && !reservation->second.empty()) {
             reservation->second.erase(reservation->second.begin());
         }
-        transactions_.push_back(
-            Transaction(*requestedBook, *requestingPatron, Activity::CheckOut, date));
+        const Date dueDate = addDays(date, 14);
+        transactions_.push_back(Transaction(
+            *requestedBook, *requestingPatron, Activity::CheckOut, date, dueDate));
         messages << "Checkout recorded for " << requestingPatron->userName()
-                 << ": " << requestedBook->title() << ".\n";
+                 << ": " << requestedBook->title() << ". Due "
+                 << dueDate.day << '/' << dueDate.month << '/' << dueDate.year << ".\n";
         return true;
     }
 
@@ -334,12 +384,14 @@ public:
 
         std::string borrowerCard;
         bool checkoutFound = false;
+        Date originalDueDate;
         for (std::vector<Transaction>::const_reverse_iterator transaction =
                  transactions_.rbegin();
              transaction != transactions_.rend(); ++transaction) {
             if (transaction->book().isbn() == isbn) {
                 if (transaction->activity() == Activity::CheckOut) {
                     borrowerCard = transaction->patron().cardNumber();
+                    originalDueDate = transaction->dueDate();
                     checkoutFound = true;
                 }
                 break;
@@ -354,8 +406,8 @@ public:
             return false;
         }
 
-        transactions_.push_back(
-            Transaction(*requestedBook, *returningPatron, Activity::CheckIn, date));
+        transactions_.push_back(Transaction(
+            *requestedBook, *returningPatron, Activity::CheckIn, date, originalDueDate));
         messages << "Check-in recorded for " << returningPatron->userName()
                  << ": " << requestedBook->title() << ".\n";
         const std::map<std::string, std::vector<std::string> >::const_iterator reservation =
