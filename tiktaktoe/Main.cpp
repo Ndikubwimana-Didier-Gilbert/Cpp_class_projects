@@ -1,6 +1,7 @@
 #include <array>
 #include <iostream>
-#include <limits>
+#include <sstream>
+#include <string>
 
 using Board = std::array<std::array<char, 3>, 3>;
 
@@ -53,16 +54,18 @@ bool isBoardFull(const Board& board)
 bool readMove(const Board& board, char player, int& row, int& column)
 {
     while (true) {
-        int position;
+        std::string input;
         std::cout << "Player " << player << ", enter a position (1-9): ";
 
-        if (!(std::cin >> position)) {
-            if (std::cin.eof()) {
-                return false;
-            }
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-            std::cout << "Invalid input. Enter a number from 1 to 9.\n";
+        if (!std::getline(std::cin, input)) {
+            return false;
+        }
+
+        std::istringstream inputStream(input);
+        int position;
+        char extraCharacter;
+        if (!(inputStream >> position) || (inputStream >> extraCharacter)) {
+            std::cout << "Invalid input. Enter one number from 1 to 9.\n";
             continue;
         }
 
