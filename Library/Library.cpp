@@ -186,6 +186,51 @@ public:
         return true;
     }
 
+    bool checkOutBook(
+        const std::string& isbn,
+        const std::string& cardNumber,
+        const Date& date,
+        std::ostream& messages)
+    {
+        Book* requestedBook = nullptr;
+        for (Book& book : books_) {
+            if (book.isbn() == isbn) {
+                requestedBook = &book;
+                break;
+            }
+        }
+        if (requestedBook == nullptr) {
+            messages << "Cannot check out: book is not in the library.\n";
+            return false;
+        }
+
+        Patron* requestingPatron = nullptr;
+        for (Patron& patron : patrons_) {
+            if (patron.cardNumber() == cardNumber) {
+                requestingPatron = &patron;
+                break;
+            }
+        }
+        if (requestingPatron == nullptr) {
+            messages << "Cannot check out: patron is not registered.\n";
+            return false;
+        }
+        if (requestingPatron->owesFees()) {
+            messages << "Cannot check out: patron has unpaid fees.\n";
+            return false;
+        }
+        if (!requestedBook->checkOut()) {
+            messages << "Cannot check out: book is already checked out.\n";
+            return false;
+        }
+
+        transactions_.push_back(
+            Transaction(*requestedBook, *requestingPatron, Activity::CheckOut, date));
+        messages << "Checkout recorded for " << requestingPatron->userName()
+                 << ": " << requestedBook->title() << ".\n";
+        return true;
+    }
+
     std::vector<std::string> patronsOwingFees() const
     {
         std::vector<std::string> names;
@@ -221,10 +266,16 @@ int main()
     Library library;
     library.addBook(sampleBook);
     library.addPatron(samplePatron);
+    const Patron eligiblePatron("Jordan Reader", "CARD-1002");
+    library.addPatron(eligiblePatron);
 
     std::cout << sampleBook << "\n\n";
     std::cout << "Patron: " << samplePatron.userName()
               << " (" << samplePatron.cardNumber() << ")\n";
+    library.checkOutBook(
+        sampleBook.isbn(), samplePatron.cardNumber(), Date(27, 11, 2026), std::cout);
+    library.checkOutBook(
+        sampleBook.isbn(), eligiblePatron.cardNumber(), Date(27, 11, 2026), std::cout);
     std::cout << "Patrons owing fees:\n";
     for (const std::string& name : library.patronsOwingFees()) {
         std::cout << "- " << name << '\n';
