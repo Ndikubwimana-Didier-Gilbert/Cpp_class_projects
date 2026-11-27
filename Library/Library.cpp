@@ -1,4 +1,5 @@
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -202,6 +203,45 @@ public:
         return true;
     }
 
+    bool reserveBook(
+        const std::string& isbn,
+        const std::string& cardNumber,
+        std::ostream& messages)
+    {
+        Book* requestedBook = findBook(isbn);
+        if (requestedBook == nullptr) {
+            messages << "Cannot reserve: book is not in the library.\n";
+            return false;
+        }
+
+        Patron* requestingPatron = findPatron(cardNumber);
+        if (requestingPatron == nullptr) {
+            messages << "Cannot reserve: patron is not registered.\n";
+            return false;
+        }
+        if (requestingPatron->owesFees()) {
+            messages << "Cannot reserve: patron has unpaid fees.\n";
+            return false;
+        }
+        if (!requestedBook->isCheckedOut()) {
+            messages << "The book is available; check it out instead of reserving it.\n";
+            return false;
+        }
+
+        std::vector<std::string>& queue = reservations_[isbn];
+        for (const std::string& queuedCard : queue) {
+            if (queuedCard == cardNumber) {
+                messages << "This patron is already on the reservation list.\n";
+                return false;
+            }
+        }
+        queue.push_back(cardNumber);
+        messages << requestingPatron->userName()
+                 << " joined the reservation queue for "
+                 << requestedBook->title() << ".\n";
+        return true;
+    }
+
     bool checkOutBook(
         const std::string& isbn,
         const std::string& cardNumber,
@@ -235,11 +275,22 @@ public:
             messages << "Cannot check out: patron has unpaid fees.\n";
             return false;
         }
+        const std::map<std::string, std::vector<std::string> >::iterator reservation =
+            reservations_.find(isbn);
+        if (reservation != reservations_.end() && !reservation->second.empty()
+            && reservation->second.front() != cardNumber) {
+            messages << "Cannot check out: book is reserved for card "
+                     << reservation->second.front() << ".\n";
+            return false;
+        }
         if (!requestedBook->checkOut()) {
             messages << "Cannot check out: book is already checked out.\n";
             return false;
         }
 
+        if (reservation != reservations_.end() && !reservation->second.empty()) {
+            reservation->second.erase(reservation->second.begin());
+        }
         transactions_.push_back(
             Transaction(*requestedBook, *requestingPatron, Activity::CheckOut, date));
         messages << "Checkout recorded for " << requestingPatron->userName()
@@ -307,6 +358,12 @@ public:
             Transaction(*requestedBook, *returningPatron, Activity::CheckIn, date));
         messages << "Check-in recorded for " << returningPatron->userName()
                  << ": " << requestedBook->title() << ".\n";
+        const std::map<std::string, std::vector<std::string> >::const_iterator reservation =
+            reservations_.find(isbn);
+        if (reservation != reservations_.end() && !reservation->second.empty()) {
+            messages << "The book is now reserved for the next patron (card "
+                     << reservation->second.front() << ").\n";
+        }
         return true;
     }
 
@@ -324,11 +381,39 @@ public:
     const std::vector<Book>& books() const { return books_; }
     const std::vector<Patron>& patrons() const { return patrons_; }
     const std::vector<Transaction>& transactions() const { return transactions_; }
+    const std::vector<std::string>& reservationQueue(const std::string& isbn) const
+    {
+        static const std::vector<std::string> noReservations;
+        const std::map<std::string, std::vector<std::string> >::const_iterator queue =
+            reservations_.find(isbn);
+        return queue == reservations_.end() ? noReservations : queue->second;
+    }
 
 private:
+    Book* findBook(const std::string& isbn)
+    {
+        for (Book& book : books_) {
+            if (book.isbn() == isbn) {
+                return &book;
+            }
+        }
+        return nullptr;
+    }
+
+    Patron* findPatron(const std::string& cardNumber)
+    {
+        for (Patron& patron : patrons_) {
+            if (patron.cardNumber() == cardNumber) {
+                return &patron;
+            }
+        }
+        return nullptr;
+    }
+
     std::vector<Book> books_;
     std::vector<Patron> patrons_;
     std::vector<Transaction> transactions_;
+    std::map<std::string, std::vector<std::string> > reservations_;
 };
 
 int main()
@@ -347,6 +432,10 @@ int main()
     library.addPatron(samplePatron);
     const Patron eligiblePatron("Jordan Reader", "CARD-1002");
     library.addPatron(eligiblePatron);
+    const Patron firstWaitlistedPatron("Casey Reader", "CARD-1003");
+    const Patron secondWaitlistedPatron("Taylor Reader", "CARD-1004");
+    library.addPatron(firstWaitlistedPatron);
+    library.addPatron(secondWaitlistedPatron);
 
     std::cout << sampleBook << "\n\n";
     std::cout << "Patron: " << samplePatron.userName()
@@ -355,10 +444,22 @@ int main()
         sampleBook.isbn(), samplePatron.cardNumber(), Date(27, 11, 2026), std::cout);
     library.checkOutBook(
         sampleBook.isbn(), eligiblePatron.cardNumber(), Date(27, 11, 2026), std::cout);
+    library.reserveBook(sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), std::cout);
+    library.reserveBook(sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), std::cout);
     library.checkInBook(
         sampleBook.isbn(), samplePatron.cardNumber(), Date(28, 11, 2026), std::cout);
     library.checkInBook(
         sampleBook.isbn(), eligiblePatron.cardNumber(), Date(28, 11, 2026), std::cout);
+    library.checkOutBook(
+        sampleBook.isbn(), eligiblePatron.cardNumber(), Date(28, 11, 2026), std::cout);
+    library.checkOutBook(
+        sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), Date(28, 11, 2026), std::cout);
+    library.checkInBook(
+        sampleBook.isbn(), firstWaitlistedPatron.cardNumber(), Date(29, 11, 2026), std::cout);
+    library.checkOutBook(
+        sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(29, 11, 2026), std::cout);
+    library.checkInBook(
+        sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(30, 11, 2026), std::cout);
     std::cout << "\nTransaction history:\n";
     for (const Transaction& transaction : library.transactions()) {
         std::cout << transaction << "\n\n";
