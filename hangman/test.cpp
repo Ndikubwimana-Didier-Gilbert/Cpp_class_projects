@@ -13,11 +13,26 @@ struct RoundResult {
     int mistakes;
     int hints_used;
     int word_length;
+    int score;
 
     RoundResult()
         : completed(false), won(false), max_wrong(0), mistakes(0),
-          hints_used(0), word_length(0) {}
+          hints_used(0), word_length(0), score(0) {}
 };
+
+int calculate_round_score(const RoundResult &result) {
+    if (!result.won)
+        return 0;
+
+    int difficulty_bonus = 100;
+    if (result.max_wrong == 7)
+        difficulty_bonus = 200;
+    else if (result.max_wrong == 5)
+        difficulty_bonus = 300;
+
+    const int remaining_lives = result.max_wrong - result.mistakes;
+    return result.word_length * 100 + difficulty_bonus + remaining_lives * 50;
+}
 
 int getRandomInt(int max) {
     // Seeded only once when the function is first called
@@ -373,10 +388,12 @@ RoundResult play_game() {
     result.won = shown == secret;
     result.mistakes = wrong;
     result.hints_used = 2 - hints_left;
+    result.score = calculate_round_score(result);
     if (result.won)
         cout << "\nYou won! The word was '" << secret << "'.\n";
     else
         cout << "\nYou lost. The word was '" << secret << "'.\n";
+    cout << "Round score: " << result.score << '\n';
 
     return result;
 }
