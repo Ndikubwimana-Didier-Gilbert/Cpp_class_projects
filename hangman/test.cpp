@@ -414,10 +414,13 @@ bool ask_to_play_again() {
 
 int main() {
     cout << "Welcome to Hangman!\n";
+    int total_score = 0;
     while (true) {
         const RoundResult result = play_game();
         if (!result.completed)
             break;
+        total_score += result.score;
+        cout << "Total score: " << total_score << '\n';
         if (!ask_to_play_again())
             break;
     }
