@@ -1,6 +1,5 @@
 #include <iostream>
 #include <string>
-#include <cctype>
 #include <random>
 #include <sstream>
 #include <vector>
@@ -45,8 +44,10 @@ int reveal_char(const string &secret, string &shown, char letter) {
 
 // Converts a string to lowercase.
 string to_lower(string s) {
-    for (int i = 0; i < (int)s.size(); i++)
-        s[i] = tolower(s[i]);
+    for (char &character : s) {
+        if (character >= 'A' && character <= 'Z')
+            character = character - 'A' + 'a';
+    }
     return s;
 }
 
@@ -273,7 +274,7 @@ int main() {
 
         // Single letter guess
         char letter = input[0];
-        if (!isalpha(letter)) {
+        if (letter < 'a' || letter > 'z') {
             cout << "Letters only, please.\n";
             continue;
         }
