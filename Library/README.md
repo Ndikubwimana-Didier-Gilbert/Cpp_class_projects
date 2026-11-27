@@ -9,7 +9,10 @@ It models books, patrons, transactions, and library operations in
 From the repository root, compile the program:
 
 ```sh
-g++ -std=c++11 -Wall -Wextra -pedantic Library/Library.cpp -o /tmp/library_demo
+g++ -std=c++11 -Wall -Wextra -pedantic \
+  Library/main.cpp Library/Book.cpp Library/Patron.cpp Library/Date.cpp \
+  Library/Transaction.cpp Library/ReadingChallenge.cpp Library/Library.cpp \
+  Library/LibraryReports.cpp -o /tmp/library_demo
 ```
 
 Run the compiled program:
@@ -28,8 +31,7 @@ same sample library in memory and performs the example operations. The data is
 not saved when the program exits.
 
 To try different records or operations, edit the sample books, patrons, dates,
-and method calls in `main()` near the end of `Library.cpp`, then compile and run
-again.
+and method calls in `main()` in `main.cpp`, then compile and run again.
 
 ## What the demonstration does
 
@@ -69,9 +71,15 @@ When run, the example:
 
 ## Code guide
 
-- `Book`, `Patron`, `Transaction`, and `Library` define the main data models and
-  library operations.
-- Date helper functions calculate due dates and overdue days.
-- `recommendBooks` uses checkout history to create suggestions.
-- `displayDashboard` summarizes the current library state.
-- `main` sets up and runs the fixed example.
+- `Book.h/.cpp` define book data, state changes, ISBN equality, and display.
+- `Patron.h/.cpp` define patron data and fee handling.
+- `Date.h/.cpp` define dates and loan/late-date calculations.
+- `Transaction.h/.cpp` store and print checkout/check-in records.
+- `ReadingChallenge.h/.cpp` track a patron's reading goal.
+- `Library.h/.cpp` manage books, patrons, loans, fees, reservations, and
+  challenges.
+- `LibraryReports.h/.cpp` generate recommendations and the dashboard.
+- `main.cpp` sets up and runs the fixed example.
+
+To change the loan period or fee calculation, edit `Library.cpp`. To change
+recommendation or dashboard logic, edit `LibraryReports.cpp`.
