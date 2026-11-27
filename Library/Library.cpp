@@ -12,6 +12,7 @@ enum class Genre {
     Children
 };
 
+// Converts the enum value into the lowercase label printed for each book.
 std::string genreName(Genre genre)
 {
     switch (genre) {
@@ -29,6 +30,7 @@ std::string genreName(Genre genre)
     return "unknown";
 }
 
+// A catalog entry; equality is based on ISBN, not the book's title or author.
 class Book {
 public:
     Book()
@@ -92,6 +94,7 @@ private:
     Genre genre_;
 };
 
+// The assignment requires these four book details on separate output lines.
 std::ostream& operator<<(std::ostream& output, const Book& book)
 {
     output << "Title: " << book.title() << '\n'
@@ -101,6 +104,7 @@ std::ostream& operator<<(std::ostream& output, const Book& book)
     return output;
 }
 
+// A registered reader and the fee balance used to approve borrowing.
 class Patron {
 public:
     Patron() : userName_(), cardNumber_(), owedFees_(0) {}
@@ -139,6 +143,7 @@ struct Date {
         : day(dayValue), month(monthValue), year(yearValue) {}
 };
 
+// These helpers handle calendar rollover for loan periods and late-fee dates.
 bool isLeapYear(int year)
 {
     return year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
@@ -196,6 +201,7 @@ enum class Activity {
     CheckIn
 };
 
+// Stores snapshots of the book, patron, activity, and dates for a library event.
 class Transaction {
 public:
     Transaction(
@@ -223,6 +229,7 @@ private:
     Date dueDate_;
 };
 
+// Tracks how many successful returns a patron needs to meet their goal.
 struct ReadingChallenge {
     int bookGoal;
     int booksCompleted;
@@ -258,8 +265,10 @@ std::ostream& operator<<(std::ostream& output, const Transaction& transaction)
     return output;
 }
 
+// Owns catalog and patron records, loan history, reservations, and challenges.
 class Library {
 public:
+    // An ISBN identifies a unique book in the catalog.
     bool addBook(const Book& book)
     {
         for (const Book& existing : books_) {
@@ -271,6 +280,7 @@ public:
         return true;
     }
 
+    // Card numbers uniquely identify patrons.
     bool addPatron(const Patron& patron)
     {
         for (const Patron& existing : patrons_) {
@@ -414,8 +424,10 @@ public:
         }
 
         if (reservation != reservations_.end() && !reservation->second.empty()) {
+            // Fulfill a reservation only after the checkout succeeds.
             reservation->second.erase(reservation->second.begin());
         }
+        // Every loan lasts 14 days; the due date is saved with its transaction.
         const Date dueDate = addDays(date, 14);
         transactions_.push_back(Transaction(
             *requestedBook, *requestingPatron, Activity::CheckOut, date, dueDate));
@@ -484,6 +496,7 @@ public:
         }
 
         const int lateDays = daysLate(originalDueDate, date);
+        // The late-fee policy is $1 for each day after the stored due date.
         const int lateFee = lateDays;
         if (lateFee > 0) {
             returningPatron->setOwedFees(returningPatron->owedFees() + lateFee);
@@ -630,6 +643,8 @@ int genreIndex(Genre genre)
     return -1;
 }
 
+// Chooses the genre a patron has checked out most often, then suggests
+// available books in that genre that the patron has not borrowed before.
 std::vector<Book> recommendBooks(const Library& library, const std::string& cardNumber)
 {
     int genreCounts[5] = {};
@@ -683,6 +698,7 @@ std::vector<Book> recommendBooks(const Library& library, const std::string& card
 
 int main()
 {
+    // This fixed example demonstrates library operations without interactive input.
     const Book sampleBook(
         "978-0-7432-7356-5",
         "The Great Gatsby",
