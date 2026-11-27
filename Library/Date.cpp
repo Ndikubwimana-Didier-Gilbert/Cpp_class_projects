@@ -25,6 +25,7 @@ int daysInMonth(int month, int year)
 
 long long dateOrdinal(const Date& date)
 {
+    // Convert to an absolute day count so late returns work across month/year boundaries.
     const long long completedYears = date.year - 1;
     long long days = completedYears * 365
                    + completedYears / 4

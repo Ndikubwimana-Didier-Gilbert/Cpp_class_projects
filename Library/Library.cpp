@@ -183,6 +183,7 @@ bool Library::checkInBook(
     std::string borrowerCard;
     bool checkoutFound = false;
     Date originalDueDate;
+    // The newest event for this ISBN identifies its active borrower and due date.
     for (std::vector<Transaction>::const_reverse_iterator transaction =
              transactions_.rbegin();
          transaction != transactions_.rend(); ++transaction) {

@@ -8,10 +8,12 @@
 #include <iosfwd>
 
 enum class Activity {
+    // The integer values are persisted; keep their order stable.
     CheckOut,
     CheckIn
 };
 
+// An owned snapshot of one checkout or return event.
 class Transaction {
 public:
     Transaction(

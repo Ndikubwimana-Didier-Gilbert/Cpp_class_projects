@@ -12,6 +12,7 @@ namespace {
 
 std::string encode(const std::string& value)
 {
+    // Escape record separators and line breaks while leaving ordinary text readable.
     static const char digits[] = "0123456789ABCDEF";
     std::string encoded;
     for (unsigned char character : value) {
@@ -143,6 +144,7 @@ bool LibraryStorage::load(
         return false;
     }
 
+    // Parse into temporary state so a malformed file cannot partially replace library.
     Library restored;
     std::size_t lineNumber = 1;
     while (std::getline(input, line)) {
@@ -319,6 +321,7 @@ bool LibraryStorage::save(
         messages << "[ERROR] Error closing data file: " << temporaryFile << ".\n";
         return false;
     }
+    // Rename only after the complete file has been flushed and closed.
     if (std::rename(temporaryFile.c_str(), fileName.c_str()) != 0) {
         std::remove(temporaryFile.c_str());
         messages << "[ERROR] Unable to replace data file: " << fileName << ".\n";

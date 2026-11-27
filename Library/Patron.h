@@ -3,6 +3,7 @@
 
 #include <string>
 
+// A registered borrower. Fee balances are non-negative whole-dollar amounts.
 class Patron {
 public:
     Patron();

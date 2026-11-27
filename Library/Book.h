@@ -5,6 +5,7 @@
 #include <string>
 
 enum class Genre {
+    // These numeric values are stored in library_data.txt; keep their order stable.
     Fiction,
     Nonfiction,
     Periodical,
@@ -14,6 +15,7 @@ enum class Genre {
 
 std::string genreName(Genre genre);
 
+// A catalog entry. Books compare equal when their ISBNs match.
 class Book {
 public:
     Book();
@@ -31,6 +33,7 @@ public:
     bool isCheckedOut() const;
     Genre genre() const;
 
+    // Change availability; return false when the book is already in that state.
     bool checkOut();
     bool checkIn();
 

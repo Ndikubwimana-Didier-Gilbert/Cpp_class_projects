@@ -13,11 +13,15 @@
 
 class LibraryStorage;
 
+// Owns library records and enforces checkout, return, reservation, fee,
+// and reading-challenge rules. Operations return true only on success.
 class Library {
 public:
+    // ISBN and card number are the respective uniqueness keys.
     bool addBook(const Book& book);
     bool addPatron(const Patron& patron);
 
+    // Mutating operations write a user-facing result to messages.
     bool startReadingChallenge(
         const std::string& cardNumber,
         int bookGoal,
@@ -51,6 +55,7 @@ public:
     std::size_t reservationCount() const;
 
 private:
+    // Persistence is the only non-Library class allowed to restore full state.
     friend class LibraryStorage;
 
     Book* findBook(const std::string& isbn);
