@@ -2,6 +2,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 enum class Genre {
@@ -223,6 +224,16 @@ private:
     Date dueDate_;
 };
 
+struct ReadingChallenge {
+    int bookGoal;
+    int booksCompleted;
+
+    explicit ReadingChallenge(int goal)
+        : bookGoal(goal), booksCompleted(0) {}
+
+    bool isComplete() const { return booksCompleted >= bookGoal; }
+};
+
 void printDate(std::ostream& output, const Date& date)
 {
     output << date.day << '/' << date.month << '/' << date.year;
@@ -267,6 +278,31 @@ public:
             }
         }
         patrons_.push_back(patron);
+        return true;
+    }
+
+    bool startReadingChallenge(
+        const std::string& cardNumber,
+        int bookGoal,
+        std::ostream& messages)
+    {
+        if (findPatron(cardNumber) == nullptr) {
+            messages << "Cannot start challenge: patron is not registered.\n";
+            return false;
+        }
+        if (bookGoal <= 0) {
+            messages << "Cannot start challenge: goal must be positive.\n";
+            return false;
+        }
+        if (readingChallenges_.find(cardNumber) != readingChallenges_.end()) {
+            messages << "This patron already has a reading challenge.\n";
+            return false;
+        }
+
+        readingChallenges_.insert(
+            std::make_pair(cardNumber, ReadingChallenge(bookGoal)));
+        messages << "Reading challenge started: return " << bookGoal
+                 << " book(s) to complete it.\n";
         return true;
     }
 
@@ -440,6 +476,17 @@ public:
         } else {
             messages << "Returned on time; no late fee added.\n";
         }
+        std::map<std::string, ReadingChallenge>::iterator challenge =
+            readingChallenges_.find(cardNumber);
+        if (challenge != readingChallenges_.end() && !challenge->second.isComplete()) {
+            ++challenge->second.booksCompleted;
+            messages << "Reading challenge: " << challenge->second.booksCompleted
+                     << '/' << challenge->second.bookGoal << " books returned";
+            if (challenge->second.isComplete()) {
+                messages << " - goal completed!";
+            }
+            messages << '\n';
+        }
         const std::map<std::string, std::vector<std::string> >::const_iterator reservation =
             reservations_.find(isbn);
         if (reservation != reservations_.end() && !reservation->second.empty()) {
@@ -469,6 +516,13 @@ public:
         const std::map<std::string, std::vector<std::string> >::const_iterator queue =
             reservations_.find(isbn);
         return queue == reservations_.end() ? noReservations : queue->second;
+    }
+
+    const ReadingChallenge* readingChallenge(const std::string& cardNumber) const
+    {
+        const std::map<std::string, ReadingChallenge>::const_iterator challenge =
+            readingChallenges_.find(cardNumber);
+        return challenge == readingChallenges_.end() ? nullptr : &challenge->second;
     }
 
     std::size_t reservationCount() const
@@ -505,6 +559,7 @@ private:
     std::vector<Patron> patrons_;
     std::vector<Transaction> transactions_;
     std::map<std::string, std::vector<std::string> > reservations_;
+    std::map<std::string, ReadingChallenge> readingChallenges_;
 };
 
 void displayDashboard(const Library& library, std::ostream& output)
@@ -646,6 +701,7 @@ int main()
     library.addPatron(firstWaitlistedPatron);
     library.addPatron(secondWaitlistedPatron);
 
+    library.startReadingChallenge(eligiblePatron.cardNumber(), 2, std::cout);
     std::cout << sampleBook << "\n\n";
     std::cout << "Patron: " << samplePatron.userName()
               << " (" << samplePatron.cardNumber() << ")\n";
@@ -669,6 +725,10 @@ int main()
         sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(29, 11, 2026), std::cout);
     library.checkInBook(
         sampleBook.isbn(), secondWaitlistedPatron.cardNumber(), Date(30, 12, 2026), std::cout);
+    library.checkOutBook(
+        recommendedBookOne.isbn(), eligiblePatron.cardNumber(), Date(31, 12, 2026), std::cout);
+    library.checkInBook(
+        recommendedBookOne.isbn(), eligiblePatron.cardNumber(), Date(1, 1, 2027), std::cout);
     std::cout << "\nTransaction history:\n";
     for (const Transaction& transaction : library.transactions()) {
         std::cout << transaction << "\n\n";
@@ -687,6 +747,16 @@ int main()
     std::cout << "Patrons owing fees:\n";
     for (const std::string& name : library.patronsOwingFees()) {
         std::cout << "- " << name << '\n';
+    }
+    const ReadingChallenge* challenge =
+        library.readingChallenge(eligiblePatron.cardNumber());
+    if (challenge != nullptr) {
+        std::cout << "Reading challenge: " << challenge->booksCompleted
+                  << '/' << challenge->bookGoal << " books";
+        if (challenge->isComplete()) {
+            std::cout << " - completed";
+        }
+        std::cout << '\n';
     }
     displayDashboard(library, std::cout);
     return 0;
