@@ -177,6 +177,7 @@ int main() {
     int wrong = 0;
     const int max_wrong = 6;
     int hints_left = 2;
+    string incorrect_guesses;
 
     while (wrong < max_wrong && shown.find('_') != string::npos) {
         cout << "\n" << hang_tree[wrong];
@@ -184,15 +185,14 @@ int main() {
         for (int k = 0; k < (int)shown.size(); k++)
             cout << shown[k] << ' ';
 
-        cout << "\nLives: " << (max_wrong - wrong) << " | Hints: " << hints_left << " | Guessed: ";
-        bool any = false;
-        for (int c = 0; c < 26; c++) {
-            if (guessed[c]) {
-                cout << (char)('a' + c) << ' ';
-                any = true;
-            }
+        cout << "\nLives: " << (max_wrong - wrong) << " | Hints: " << hints_left;
+        cout << "\nIncorrect guesses: ";
+        if (incorrect_guesses.empty()) {
+            cout << "none";
+        } else {
+            for (char letter : incorrect_guesses)
+                cout << letter << ' ';
         }
-        if (!any) cout << "none";
         cout << '\n';
 
         cout << "Guess a letter, the whole word, or '?' for a smart hint: ";
@@ -246,6 +246,7 @@ int main() {
             cout << "Good guess!\n";
         } else {
             wrong++;
+            incorrect_guesses += letter;
             cout << "No '" << letter << "' in the word.\n";
         }
     }
