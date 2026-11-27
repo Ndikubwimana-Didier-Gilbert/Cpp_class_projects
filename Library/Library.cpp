@@ -536,6 +536,74 @@ void displayDashboard(const Library& library, std::ostream& output)
            << "Active reservations: " << library.reservationCount() << '\n';
 }
 
+int genreIndex(Genre genre)
+{
+    switch (genre) {
+    case Genre::Fiction:
+        return 0;
+    case Genre::Nonfiction:
+        return 1;
+    case Genre::Periodical:
+        return 2;
+    case Genre::Biography:
+        return 3;
+    case Genre::Children:
+        return 4;
+    }
+    return -1;
+}
+
+std::vector<Book> recommendBooks(const Library& library, const std::string& cardNumber)
+{
+    int genreCounts[5] = {};
+    for (const Transaction& transaction : library.transactions()) {
+        if (transaction.activity() == Activity::CheckOut
+            && transaction.patron().cardNumber() == cardNumber) {
+            const int index = genreIndex(transaction.book().genre());
+            if (index >= 0) {
+                ++genreCounts[index];
+            }
+        }
+    }
+
+    int favoriteGenre = -1;
+    for (int i = 0; i < 5; ++i) {
+        if (genreCounts[i] > 0
+            && (favoriteGenre == -1 || genreCounts[i] > genreCounts[favoriteGenre])) {
+            favoriteGenre = i;
+        }
+    }
+    if (favoriteGenre == -1) {
+        return std::vector<Book>();
+    }
+
+    std::vector<std::string> previouslyBorrowed;
+    for (const Transaction& transaction : library.transactions()) {
+        if (transaction.activity() == Activity::CheckOut
+            && transaction.patron().cardNumber() == cardNumber) {
+            previouslyBorrowed.push_back(transaction.book().isbn());
+        }
+    }
+
+    std::vector<Book> recommendations;
+    for (const Book& book : library.books()) {
+        if (book.isCheckedOut() || genreIndex(book.genre()) != favoriteGenre) {
+            continue;
+        }
+        bool alreadyBorrowed = false;
+        for (const std::string& isbn : previouslyBorrowed) {
+            if (isbn == book.isbn()) {
+                alreadyBorrowed = true;
+                break;
+            }
+        }
+        if (!alreadyBorrowed) {
+            recommendations.push_back(book);
+        }
+    }
+    return recommendations;
+}
+
 int main()
 {
     const Book sampleBook(
@@ -544,11 +612,32 @@ int main()
         "F. Scott Fitzgerald",
         1925,
         Genre::Fiction);
+    const Book recommendedBookOne(
+        "978-0-06-112008-4",
+        "To Kill a Mockingbird",
+        "Harper Lee",
+        1960,
+        Genre::Fiction);
+    const Book recommendedBookTwo(
+        "978-0-7432-7357-2",
+        "The Catcher in the Rye",
+        "J. D. Salinger",
+        1951,
+        Genre::Fiction);
+    const Book otherGenreBook(
+        "978-0-06-231500-7",
+        "Sapiens",
+        "Yuval Noah Harari",
+        2011,
+        Genre::Nonfiction);
     Patron samplePatron("Alex Reader", "CARD-1001");
     samplePatron.setOwedFees(5);
 
     Library library;
     library.addBook(sampleBook);
+    library.addBook(recommendedBookOne);
+    library.addBook(recommendedBookTwo);
+    library.addBook(otherGenreBook);
     library.addPatron(samplePatron);
     const Patron eligiblePatron("Jordan Reader", "CARD-1002");
     library.addPatron(eligiblePatron);
@@ -583,6 +672,17 @@ int main()
     std::cout << "\nTransaction history:\n";
     for (const Transaction& transaction : library.transactions()) {
         std::cout << transaction << "\n\n";
+    }
+    std::cout << "Recommendations for " << eligiblePatron.userName() << ":\n";
+    const std::vector<Book> recommendations =
+        recommendBooks(library, eligiblePatron.cardNumber());
+    if (recommendations.empty()) {
+        std::cout << "No new recommendations are available.\n";
+    } else {
+        for (const Book& recommendation : recommendations) {
+            std::cout << "- " << recommendation.title() << " ("
+                      << genreName(recommendation.genre()) << ")\n";
+        }
     }
     std::cout << "Patrons owing fees:\n";
     for (const std::string& name : library.patronsOwingFees()) {
