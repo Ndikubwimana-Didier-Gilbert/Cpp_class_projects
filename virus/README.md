@@ -1,0 +1,128 @@
+# Classical Cipher Route Demonstration
+
+This C++11 console program demonstrates nine reversible classical text
+transformations. It accepts one line of ASCII text, applies every method once
+in a randomly shuffled order, prints the route and transformed text, reverses
+the route, and checks whether the result exactly matches the original.
+
+**This is an educational demonstration, not secure encryption.** It operates
+only on text entered in the terminal. It does not open, read, create, change,
+or delete files.
+
+## Build and run
+
+From the repository root:
+
+```sh
+g++ -std=c++11 -Wall -Wextra -Werror -pedantic \
+  virus/main.cpp -o /tmp/cipher_demo
+/tmp/cipher_demo
+```
+
+Choose option `1`, enter one line of ASCII text, and the program will print:
+
+1. The randomly selected encryption route.
+2. The encrypted text (control bytes are printed using visible escapes).
+3. The reverse route and decrypted text.
+4. A `[PASS]` or `[FAIL]` comparison with the original input.
+
+Choose `0` to exit. Since the encrypted message and the one-time-pad key are
+not saved, the program demonstrates and verifies decryption immediately during
+the same run; it is not a persistent encrypt/decrypt utility.
+
+## Cipher methods in the route
+
+Every method is applied exactly once. The program shuffles the nine methods
+with `std::shuffle`, then decrypts by applying the same methods in reverse
+order. The order is random; most cipher parameters are fixed in the source.
+
+| Method | Demonstration behavior |
+| --- | --- |
+| Caesar | Shifts ASCII letters by 3; punctuation is unchanged. |
+| Affine | Maps letter value `x` to `(5*x + 8) mod 26`; the inverse multiplier is 21. |
+| Substitution | Maps letters through the fixed alphabet `QWERTYUIOPASDFGHJKLZXCVBNM`. |
+| Vigenere | Applies the repeating key `LEMON` to letters; nonletters do not advance the key. |
+| Block transposition | Reverses each group of four characters, including a shorter final group. |
+| Hill | Transforms pairs of letters with matrix `[[3,3],[2,5]]` modulo 26. An unpaired final letter is unchanged. |
+| Playfair | Uses a `MONARCHY`-keyed 5-by-5 square. `J`/`j` and punctuation are left unchanged to avoid lossy I/J merging or padding. |
+| One-time pad demo | Adds a generated value modulo 128 to each ASCII byte. Its generated key remains in memory for the immediate reverse operation. |
+| Rail Fence | Rearranges all characters using a three-rail zigzag. |
+
+Letter ciphers preserve case and leave non-letter symbols alone, except the
+one-time-pad demonstration, which transforms every ASCII byte. The input check
+rejects bytes above ASCII 127. The menu accepts one line at a time.
+
+## Source code guide
+
+All implementation is in `main.cpp`:
+
+- `CipherMethod` lists the methods included in the shuffled route.
+- `alphabet`, `substitutionAlphabet`, `vigenereKey`, and `playfairSquare`
+  provide the fixed alphabets and demonstration keys.
+- `applyCaesar`, `applyAffine`, `applySubstitution`, `applyVigenere`,
+  `applyTransposition`, `applyHill`, `applyPlayfair`, `applyOneTimePad`, and
+  `applyRailFence` implement individual transformations and their inverses.
+- `applyCipher` dispatches a route step to the selected method.
+- `createOneTimePad` creates a pad for one demonstration run. It uses
+  `std::mt19937`, which is not a cryptographically secure random generator.
+- `displayEscaped` shows control bytes without sending them directly to the
+  terminal.
+- `demonstrateRoute` shuffles the methods, encrypts, displays both routes,
+  decrypts in reverse, and compares the final result with the input.
+- `readInteger`, `displayMenu`, and `main` implement the console interface and
+  input loop.
+
+## Guessing-time example for an ideal pad
+
+This is a **hypothetical calculation**, not a security estimate for this
+program. Assume a true one-time pad with an independent, uniformly random
+7-bit value for each of 200 characters. Also assume a computer could check
+1,000,000,000 complete route-and-key guesses every second, and that each guess
+could be recognized as correct.
+
+1. There are 128 possible pad values per character:
+
+   `128 × 128 × ... × 128` (200 factors)
+   `= 128^200`
+   `= (2^7)^200`
+   `= 2^1400`
+   `≈ 2.77 × 10^421` pad keys
+
+2. Nine distinct methods can be arranged in:
+
+   `9! = 9 × 8 × 7 × 6 × 5 × 4 × 3 × 2 × 1`
+   `= 362,880` possible routes
+
+3. Combining the ideal pad keys and routes:
+
+   `2.77 × 10^421 × 362,880`
+   `≈ 1.00 × 10^427` possible combinations
+
+4. A search would try about half the combinations on average:
+
+   `1.00 × 10^427 ÷ 2`
+   `= 5.00 × 10^426` guesses
+
+5. At the assumed speed, guesses per year would be:
+
+   `1,000,000,000 × 60 × 60 × 24 × 365.25`
+   `= 31,557,600,000,000,000`
+   `= 3.15576 × 10^16` guesses per year
+
+6. The estimated average time would be:
+
+   `5.00 × 10^426 ÷ 3.15576 × 10^16`
+   `≈ 1.58 × 10^410 years`
+
+The estimate assumes a genuine random pad with 1,400 independent key bits.
+It does **not** apply to this program: its pad is generated by the
+non-cryptographic `std::mt19937` engine from a single `std::random_device`
+seed value, so the pad is not 1,400 independent random bits. The other cipher
+parameters are fixed in the source. Moreover, a genuine one-time pad provides
+no way to identify the correct plaintext from ciphertext alone; the
+hypothetical guess rate assumes some external way to verify a candidate.
+
+Do not use this program or any of its classical ciphers to protect private
+messages or files. Real-world encryption requires established cryptographic
+libraries, authenticated encryption, secure key generation, and careful key
+management.

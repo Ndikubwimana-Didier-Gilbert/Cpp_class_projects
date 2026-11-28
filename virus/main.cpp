@@ -5,8 +5,12 @@
 #include <string>
 #include <vector>
 
+// In-memory console demonstration of reversible classical ciphers.
+// This program deliberately has no file input or output.
+
 namespace {
 
+// The complete set of transformations applied once in a shuffled route.
 enum class CipherMethod {
     Caesar,
     Affine,
@@ -19,24 +23,28 @@ enum class CipherMethod {
     RailFence
 };
 
+// Return the letter alphabet used by substitution and other letter ciphers.
 const std::string& alphabet()
 {
     static const std::string letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     return letters;
 }
 
+// Fixed permutation used by this demonstration's monoalphabetic substitution.
 const std::string& substitutionAlphabet()
 {
     static const std::string shuffled = "QWERTYUIOPASDFGHJKLZXCVBNM";
     return shuffled;
 }
 
+// Fixed repeating key used by the Vigenere demonstration.
 const std::string& vigenereKey()
 {
     static const std::string key = "LEMON";
     return key;
 }
 
+// Return the label shown for a cipher in the encryption/decryption route.
 const char* methodName(CipherMethod method)
 {
     switch (method) {
@@ -62,12 +70,14 @@ const char* methodName(CipherMethod method)
     return "Unknown";
 }
 
+// Recognize ASCII English letters without locale-dependent character rules.
 bool isAsciiLetter(char character)
 {
     return (character >= 'A' && character <= 'Z')
         || (character >= 'a' && character <= 'z');
 }
 
+// Shift one ASCII letter while leaving punctuation and other bytes unchanged.
 char shiftLetter(char character, int shift)
 {
     if (character >= 'A' && character <= 'Z') {
@@ -81,6 +91,7 @@ char shiftLetter(char character, int shift)
     return character;
 }
 
+// Apply the fixed three-position Caesar shift or its inverse.
 std::string applyCaesar(const std::string& text, bool decrypt)
 {
     // Shift ASCII letters by three places; decryption applies the inverse shift.
@@ -92,12 +103,14 @@ std::string applyCaesar(const std::string& text, bool decrypt)
     return result;
 }
 
+// Normalize a possibly negative remainder into the range [0, modulus).
 int positiveModulo(int value, int modulus)
 {
     const int remainder = value % modulus;
     return remainder < 0 ? remainder + modulus : remainder;
 }
 
+// Apply the fixed affine mapping to one letter in either direction.
 char applyAffineToLetter(char character, bool decrypt)
 {
     // Use E(x)=(5x+8) mod 26; 21 is the inverse of 5 modulo 26.
@@ -110,6 +123,7 @@ char applyAffineToLetter(char character, bool decrypt)
     return static_cast<char>(base + (5 * position + 8) % 26);
 }
 
+// Apply the affine transformation to letters and preserve other characters.
 std::string applyAffine(const std::string& text, bool decrypt)
 {
     std::string result = text;
@@ -121,6 +135,7 @@ std::string applyAffine(const std::string& text, bool decrypt)
     return result;
 }
 
+// Apply or reverse the fixed monoalphabetic substitution.
 std::string applySubstitution(const std::string& text, bool decrypt)
 {
     // Map letters through one fixed alphabet permutation, reversing it to decrypt.
@@ -148,6 +163,7 @@ std::string applySubstitution(const std::string& text, bool decrypt)
     return result;
 }
 
+// Apply the fixed repeating Vigenere key to letters only.
 std::string applyVigenere(const std::string& text, bool decrypt)
 {
     // Apply the repeating LEMON key to letters only; punctuation does not advance it.
@@ -169,9 +185,9 @@ std::string applyVigenere(const std::string& text, bool decrypt)
     return result;
 }
 
+// Reverse each four-character block; the same operation decrypts it.
 std::string applyTransposition(const std::string& text)
 {
-    // Reverse each four-character block; the same operation decrypts it.
     const std::size_t blockSize = 4;
     std::string result = text;
     for (std::size_t start = 0; start < result.size(); start += blockSize) {
@@ -181,6 +197,7 @@ std::string applyTransposition(const std::string& text)
     return result;
 }
 
+// Transform adjacent letter pairs with a fixed invertible 2x2 matrix modulo 26.
 std::string applyHill(const std::string& text, bool decrypt)
 {
     // Use [[3,3],[2,5]] modulo 26; its determinant 9 has inverse 3 modulo 26.
@@ -221,6 +238,7 @@ std::string applyHill(const std::string& text, bool decrypt)
     return result;
 }
 
+// Build the keyed 5x5 Playfair alphabet once for reuse.
 const std::string& playfairSquare()
 {
     static std::string square;
@@ -237,11 +255,13 @@ const std::string& playfairSquare()
     return square;
 }
 
+// Check whether a character participates in this reversible Playfair variant.
 bool isPlayfairLetter(char character)
 {
     return isAsciiLetter(character) && character != 'J' && character != 'j';
 }
 
+// Transform one Playfair digraph character using the other character's position.
 char applyPlayfairSymbol(
     char character,
     char other,
@@ -280,9 +300,9 @@ char applyPlayfairSymbol(
     return transformed;
 }
 
+// Apply Playfair to adjacent eligible letters; punctuation and J remain unchanged.
 std::string applyPlayfair(const std::string& text, bool decrypt)
 {
-    // Transform adjacent non-J letters; J and punctuation stay in place to preserve reversibility.
     std::string result = text;
     std::vector<std::size_t> positions;
     for (std::size_t index = 0; index < result.size(); ++index) {
@@ -303,6 +323,7 @@ std::string applyPlayfair(const std::string& text, bool decrypt)
     return result;
 }
 
+// Apply or reverse the demonstration's additive pad modulo 128.
 std::string applyOneTimePad(
     const std::string& text,
     const std::string& pad,
@@ -321,6 +342,7 @@ std::string applyOneTimePad(
     return result;
 }
 
+// Generate and retain one pad value per input byte for the current run only.
 std::string createOneTimePad(std::size_t length, std::mt19937& generator)
 {
     // This standard-library PRNG is for demonstration, not cryptographic security.
@@ -332,6 +354,7 @@ std::string createOneTimePad(std::size_t length, std::mt19937& generator)
     return pad;
 }
 
+// Apply or reverse the three-rail zigzag transposition.
 std::string applyRailFence(const std::string& text, bool decrypt)
 {
     // A three-rail zigzag is a positional permutation, so decryption rebuilds
@@ -387,6 +410,7 @@ std::string applyRailFence(const std::string& text, bool decrypt)
     return result;
 }
 
+// Print the ciphertext while rendering control characters as visible escapes.
 void displayEscaped(const std::string& text)
 {
     static const char hex[] = "0123456789ABCDEF";
@@ -407,6 +431,7 @@ void displayEscaped(const std::string& text)
     }
 }
 
+// Dispatch one route step to its matching encryption/decryption implementation.
 std::string applyCipher(
     const std::string& text,
     CipherMethod method,
@@ -436,6 +461,7 @@ std::string applyCipher(
     return text;
 }
 
+// Reject non-ASCII input so each cipher operates on the documented character set.
 bool isAsciiText(const std::string& text)
 {
     for (unsigned char character : text) {
@@ -446,6 +472,7 @@ bool isAsciiText(const std::string& text)
     return true;
 }
 
+// Read one whole-number menu choice, rejecting trailing non-numeric text.
 bool readInteger(const std::string& prompt, int& value)
 {
     std::string line;
@@ -463,6 +490,7 @@ bool readInteger(const std::string& prompt, int& value)
     return false;
 }
 
+// Display the options and remind users that the demo never accesses files.
 void displayMenu()
 {
     std::cout << "\n+------------------------------------------------------+\n"
@@ -475,9 +503,9 @@ void displayMenu()
               << "+------------------------------------------------------+\n";
 }
 
+// Randomize all methods, display the route, then reverse it and compare results.
 void demonstrateRoute(const std::string& original)
 {
-    // Shuffle all nine methods once, then undo them in the opposite order.
     std::vector<CipherMethod> route;
     route.push_back(CipherMethod::Caesar);
     route.push_back(CipherMethod::Affine);
@@ -541,6 +569,7 @@ void demonstrateRoute(const std::string& original)
 
 }  // namespace
 
+// Repeat the menu until the user exits or closes standard input.
 int main()
 {
     std::cout << "+------------------------------------------------------+\n"
