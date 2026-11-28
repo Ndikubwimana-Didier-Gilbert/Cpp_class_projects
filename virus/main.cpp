@@ -12,7 +12,8 @@ enum class CipherMethod {
     Affine,
     Substitution,
     Vigenere,
-    Transposition
+    Transposition,
+    Hill
 };
 
 const std::string& alphabet()
@@ -46,6 +47,8 @@ const char* methodName(CipherMethod method)
         return "Vigenere";
     case CipherMethod::Transposition:
         return "Block transposition";
+    case CipherMethod::Hill:
+        return "Hill";
     }
     return "Unknown";
 }
@@ -169,6 +172,46 @@ std::string applyTransposition(const std::string& text)
     return result;
 }
 
+std::string applyHill(const std::string& text, bool decrypt)
+{
+    // Use [[3,3],[2,5]] modulo 26; its determinant 9 has inverse 3 modulo 26.
+    // The inverse matrix is [[15,17],[20,9]] modulo 26.
+    std::string result = text;
+    std::vector<std::size_t> letterPositions;
+    for (std::size_t index = 0; index < result.size(); ++index) {
+        if (isAsciiLetter(result[index])) {
+            letterPositions.push_back(index);
+        }
+    }
+
+    for (std::size_t index = 0; index + 1 < letterPositions.size(); index += 2) {
+        const std::size_t firstPosition = letterPositions[index];
+        const std::size_t secondPosition = letterPositions[index + 1];
+        const char firstCharacter = result[firstPosition];
+        const char secondCharacter = result[secondPosition];
+        const char firstBase =
+            firstCharacter >= 'A' && firstCharacter <= 'Z' ? 'A' : 'a';
+        const char secondBase =
+            secondCharacter >= 'A' && secondCharacter <= 'Z' ? 'A' : 'a';
+        const int first = firstCharacter - firstBase;
+        const int second = secondCharacter - secondBase;
+        int transformedFirst;
+        int transformedSecond;
+        if (decrypt) {
+            transformedFirst = positiveModulo(15 * first + 17 * second, 26);
+            transformedSecond = positiveModulo(20 * first + 9 * second, 26);
+        } else {
+            transformedFirst = (3 * first + 3 * second) % 26;
+            transformedSecond = (2 * first + 5 * second) % 26;
+        }
+        result[firstPosition] =
+            static_cast<char>(firstBase + transformedFirst);
+        result[secondPosition] =
+            static_cast<char>(secondBase + transformedSecond);
+    }
+    return result;
+}
+
 std::string applyCipher(
     const std::string& text,
     CipherMethod method,
@@ -185,6 +228,8 @@ std::string applyCipher(
         return applyVigenere(text, decrypt);
     case CipherMethod::Transposition:
         return applyTransposition(text);
+    case CipherMethod::Hill:
+        return applyHill(text, decrypt);
     }
     return text;
 }
@@ -230,13 +275,14 @@ void displayMenu()
 
 void demonstrateRoute(const std::string& original)
 {
-    // Shuffle all five methods once, then undo them in the opposite order.
+    // Shuffle all six methods once, then undo them in the opposite order.
     std::vector<CipherMethod> route;
     route.push_back(CipherMethod::Caesar);
     route.push_back(CipherMethod::Affine);
     route.push_back(CipherMethod::Substitution);
     route.push_back(CipherMethod::Vigenere);
     route.push_back(CipherMethod::Transposition);
+    route.push_back(CipherMethod::Hill);
 
     std::random_device randomDevice;
     std::mt19937 generator(randomDevice());
