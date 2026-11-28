@@ -13,7 +13,8 @@ enum class CipherMethod {
     Substitution,
     Vigenere,
     Transposition,
-    Hill
+    Hill,
+    Playfair
 };
 
 const std::string& alphabet()
@@ -49,6 +50,8 @@ const char* methodName(CipherMethod method)
         return "Block transposition";
     case CipherMethod::Hill:
         return "Hill";
+    case CipherMethod::Playfair:
+        return "Playfair";
     }
     return "Unknown";
 }
@@ -212,6 +215,88 @@ std::string applyHill(const std::string& text, bool decrypt)
     return result;
 }
 
+const std::string& playfairSquare()
+{
+    static std::string square;
+    if (square.empty()) {
+        // Use the classic keyed 5x5 alphabet; J is left unchanged to avoid lossy I/J merging.
+        const std::string key = "MONARCHY";
+        const std::string symbols = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
+        for (char character : key + symbols) {
+            if (character != 'J' && square.find(character) == std::string::npos) {
+                square += character;
+            }
+        }
+    }
+    return square;
+}
+
+bool isPlayfairLetter(char character)
+{
+    return isAsciiLetter(character) && character != 'J' && character != 'j';
+}
+
+char applyPlayfairSymbol(
+    char character,
+    char other,
+    bool decrypt)
+{
+    const std::string& square = playfairSquare();
+    const char upper = character >= 'a' && character <= 'z'
+        ? static_cast<char>(character - 'a' + 'A')
+        : character;
+    const char otherUpper = other >= 'a' && other <= 'z'
+        ? static_cast<char>(other - 'a' + 'A')
+        : other;
+    const std::size_t position = square.find(upper);
+    const std::size_t otherPosition = square.find(otherUpper);
+    const int row = static_cast<int>(position / 5);
+    const int column = static_cast<int>(position % 5);
+    const int otherRow = static_cast<int>(otherPosition / 5);
+    const int otherColumn = static_cast<int>(otherPosition % 5);
+    const int direction = decrypt ? -1 : 1;
+    int transformedRow = row;
+    int transformedColumn = column;
+
+    if (row == otherRow) {
+        transformedColumn = (column + direction + 5) % 5;
+    } else if (column == otherColumn) {
+        transformedRow = (row + direction + 5) % 5;
+    } else {
+        transformedColumn = otherColumn;
+    }
+
+    char transformed =
+        square[static_cast<std::size_t>(transformedRow * 5 + transformedColumn)];
+    if (character >= 'a' && character <= 'z') {
+        transformed = static_cast<char>(transformed - 'A' + 'a');
+    }
+    return transformed;
+}
+
+std::string applyPlayfair(const std::string& text, bool decrypt)
+{
+    // Transform adjacent non-J letters; J and punctuation stay in place to preserve reversibility.
+    std::string result = text;
+    std::vector<std::size_t> positions;
+    for (std::size_t index = 0; index < result.size(); ++index) {
+        if (isPlayfairLetter(result[index])) {
+            positions.push_back(index);
+        }
+    }
+    for (std::size_t index = 0; index + 1 < positions.size(); index += 2) {
+        const std::size_t first = positions[index];
+        const std::size_t second = positions[index + 1];
+        const char firstCharacter = result[first];
+        const char secondCharacter = result[second];
+        result[first] = applyPlayfairSymbol(
+            firstCharacter, secondCharacter, decrypt);
+        result[second] = applyPlayfairSymbol(
+            secondCharacter, firstCharacter, decrypt);
+    }
+    return result;
+}
+
 std::string applyCipher(
     const std::string& text,
     CipherMethod method,
@@ -230,6 +315,8 @@ std::string applyCipher(
         return applyTransposition(text);
     case CipherMethod::Hill:
         return applyHill(text, decrypt);
+    case CipherMethod::Playfair:
+        return applyPlayfair(text, decrypt);
     }
     return text;
 }
@@ -275,7 +362,7 @@ void displayMenu()
 
 void demonstrateRoute(const std::string& original)
 {
-    // Shuffle all six methods once, then undo them in the opposite order.
+    // Shuffle all seven methods once, then undo them in the opposite order.
     std::vector<CipherMethod> route;
     route.push_back(CipherMethod::Caesar);
     route.push_back(CipherMethod::Affine);
@@ -283,6 +370,7 @@ void demonstrateRoute(const std::string& original)
     route.push_back(CipherMethod::Vigenere);
     route.push_back(CipherMethod::Transposition);
     route.push_back(CipherMethod::Hill);
+    route.push_back(CipherMethod::Playfair);
 
     std::random_device randomDevice;
     std::mt19937 generator(randomDevice());
