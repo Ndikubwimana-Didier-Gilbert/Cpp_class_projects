@@ -15,7 +15,7 @@ From the repository root:
 
 ```sh
 g++ -std=c++11 -Wall -Wextra -Werror -pedantic \
-  virus/main.cpp -o /tmp/cipher_demo
+  'Virus_&_Antivirus/Cipher_route_demo/main.cpp' -o /tmp/cipher_demo
 /tmp/cipher_demo
 ```
 
