@@ -14,7 +14,8 @@ enum class CipherMethod {
     Vigenere,
     Transposition,
     Hill,
-    Playfair
+    Playfair,
+    OneTimePad
 };
 
 const std::string& alphabet()
@@ -52,6 +53,8 @@ const char* methodName(CipherMethod method)
         return "Hill";
     case CipherMethod::Playfair:
         return "Playfair";
+    case CipherMethod::OneTimePad:
+        return "One-time pad (demo)";
     }
     return "Unknown";
 }
@@ -297,10 +300,60 @@ std::string applyPlayfair(const std::string& text, bool decrypt)
     return result;
 }
 
+std::string applyOneTimePad(
+    const std::string& text,
+    const std::string& pad,
+    bool decrypt)
+{
+    // Treat each ASCII byte as a number modulo 128; the key is kept only in memory.
+    std::string result = text;
+    for (std::size_t index = 0; index < result.size(); ++index) {
+        const int value = static_cast<unsigned char>(result[index]);
+        const int key = static_cast<unsigned char>(pad[index]);
+        const int transformed = decrypt
+            ? (value - key + 128) % 128
+            : (value + key) % 128;
+        result[index] = static_cast<char>(transformed);
+    }
+    return result;
+}
+
+std::string createOneTimePad(std::size_t length, std::mt19937& generator)
+{
+    // This standard-library PRNG is for demonstration, not cryptographic security.
+    std::uniform_int_distribution<int> byteValue(0, 127);
+    std::string pad(length, '\0');
+    for (char& keyByte : pad) {
+        keyByte = static_cast<char>(byteValue(generator));
+    }
+    return pad;
+}
+
+void displayEscaped(const std::string& text)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    for (unsigned char character : text) {
+        if (character >= 32 && character <= 126 && character != '\\') {
+            std::cout << static_cast<char>(character);
+        } else if (character == '\\') {
+            std::cout << "\\\\";
+        } else if (character == '\n') {
+            std::cout << "\\n";
+        } else if (character == '\r') {
+            std::cout << "\\r";
+        } else if (character == '\t') {
+            std::cout << "\\t";
+        } else {
+            std::cout << "\\x" << hex[character >> 4] << hex[character & 15];
+        }
+    }
+}
+
 std::string applyCipher(
     const std::string& text,
     CipherMethod method,
-    bool decrypt)
+    bool decrypt,
+    const std::string& pad)
 {
     switch (method) {
     case CipherMethod::Caesar:
@@ -317,6 +370,8 @@ std::string applyCipher(
         return applyHill(text, decrypt);
     case CipherMethod::Playfair:
         return applyPlayfair(text, decrypt);
+    case CipherMethod::OneTimePad:
+        return applyOneTimePad(text, pad, decrypt);
     }
     return text;
 }
@@ -362,7 +417,7 @@ void displayMenu()
 
 void demonstrateRoute(const std::string& original)
 {
-    // Shuffle all seven methods once, then undo them in the opposite order.
+    // Shuffle all eight methods once, then undo them in the opposite order.
     std::vector<CipherMethod> route;
     route.push_back(CipherMethod::Caesar);
     route.push_back(CipherMethod::Affine);
@@ -371,6 +426,7 @@ void demonstrateRoute(const std::string& original)
     route.push_back(CipherMethod::Transposition);
     route.push_back(CipherMethod::Hill);
     route.push_back(CipherMethod::Playfair);
+    route.push_back(CipherMethod::OneTimePad);
 
     std::random_device randomDevice;
     std::mt19937 generator(randomDevice());
@@ -378,19 +434,23 @@ void demonstrateRoute(const std::string& original)
 
     std::cout << "\nEncryption route: ";
     std::string encrypted = original;
+    std::string oneTimePad;
     for (std::size_t index = 0; index < route.size(); ++index) {
         if (index != 0) {
             std::cout << " -> ";
         }
         std::cout << methodName(route[index]);
-        encrypted = applyCipher(encrypted, route[index], false);
+        if (route[index] == CipherMethod::OneTimePad) {
+            oneTimePad = createOneTimePad(encrypted.size(), generator);
+        }
+        encrypted = applyCipher(encrypted, route[index], false, oneTimePad);
     }
 
     std::cout << "\nEncrypted message: ";
     if (encrypted.empty()) {
         std::cout << "(empty)";
     } else {
-        std::cout << encrypted;
+        displayEscaped(encrypted);
     }
     std::cout << "\nDecryption route: ";
 
@@ -402,7 +462,7 @@ void demonstrateRoute(const std::string& original)
             std::cout << " -> ";
         }
         std::cout << methodName(*method);
-        decrypted = applyCipher(decrypted, *method, true);
+        decrypted = applyCipher(decrypted, *method, true, oneTimePad);
     }
 
     std::cout << "\nDecrypted message: ";
@@ -424,7 +484,7 @@ int main()
 {
     std::cout << "+------------------------------------------------------+\n"
               << "| This is an educational ASCII cipher demonstration. |\n"
-              << "| It is not secure encryption and does not use files. |\n"
+              << "| No files are used; the random pad is not secure.    |\n"
               << "+------------------------------------------------------+\n";
 
     while (true) {
