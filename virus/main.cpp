@@ -15,7 +15,8 @@ enum class CipherMethod {
     Transposition,
     Hill,
     Playfair,
-    OneTimePad
+    OneTimePad,
+    RailFence
 };
 
 const std::string& alphabet()
@@ -55,6 +56,8 @@ const char* methodName(CipherMethod method)
         return "Playfair";
     case CipherMethod::OneTimePad:
         return "One-time pad (demo)";
+    case CipherMethod::RailFence:
+        return "Rail Fence";
     }
     return "Unknown";
 }
@@ -329,6 +332,61 @@ std::string createOneTimePad(std::size_t length, std::mt19937& generator)
     return pad;
 }
 
+std::string applyRailFence(const std::string& text, bool decrypt)
+{
+    // A three-rail zigzag is a positional permutation, so decryption rebuilds
+    // the same rail pattern and reads the characters back along it.
+    const std::size_t railCount = 3;
+    if (text.size() < 2) {
+        return text;
+    }
+
+    std::vector<std::size_t> railForPosition(text.size());
+    std::size_t rail = 0;
+    int direction = 1;
+    for (std::size_t index = 0; index < text.size(); ++index) {
+        railForPosition[index] = rail;
+        if (rail == 0) {
+            direction = 1;
+        } else if (rail == railCount - 1) {
+            direction = -1;
+        }
+        rail = static_cast<std::size_t>(
+            static_cast<int>(rail) + direction);
+    }
+
+    if (!decrypt) {
+        std::vector<std::string> rails(railCount);
+        for (std::size_t index = 0; index < text.size(); ++index) {
+            rails[railForPosition[index]] += text[index];
+        }
+        std::string result;
+        for (const std::string& line : rails) {
+            result += line;
+        }
+        return result;
+    }
+
+    std::vector<std::size_t> railLengths(railCount, 0);
+    for (std::size_t positionRail : railForPosition) {
+        ++railLengths[positionRail];
+    }
+    std::vector<std::string> rails(railCount);
+    std::size_t offset = 0;
+    for (std::size_t currentRail = 0; currentRail < railCount; ++currentRail) {
+        rails[currentRail] = text.substr(offset, railLengths[currentRail]);
+        offset += railLengths[currentRail];
+    }
+
+    std::vector<std::size_t> railOffsets(railCount, 0);
+    std::string result;
+    result.reserve(text.size());
+    for (std::size_t positionRail : railForPosition) {
+        result += rails[positionRail][railOffsets[positionRail]++];
+    }
+    return result;
+}
+
 void displayEscaped(const std::string& text)
 {
     static const char hex[] = "0123456789ABCDEF";
@@ -372,6 +430,8 @@ std::string applyCipher(
         return applyPlayfair(text, decrypt);
     case CipherMethod::OneTimePad:
         return applyOneTimePad(text, pad, decrypt);
+    case CipherMethod::RailFence:
+        return applyRailFence(text, decrypt);
     }
     return text;
 }
@@ -417,7 +477,7 @@ void displayMenu()
 
 void demonstrateRoute(const std::string& original)
 {
-    // Shuffle all eight methods once, then undo them in the opposite order.
+    // Shuffle all nine methods once, then undo them in the opposite order.
     std::vector<CipherMethod> route;
     route.push_back(CipherMethod::Caesar);
     route.push_back(CipherMethod::Affine);
@@ -427,6 +487,7 @@ void demonstrateRoute(const std::string& original)
     route.push_back(CipherMethod::Hill);
     route.push_back(CipherMethod::Playfair);
     route.push_back(CipherMethod::OneTimePad);
+    route.push_back(CipherMethod::RailFence);
 
     std::random_device randomDevice;
     std::mt19937 generator(randomDevice());
