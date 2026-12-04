@@ -5,11 +5,13 @@
 
 using Board = std::array<std::array<char, 3>, 3>;
 
+// Builds a fresh 3x3 board with cells labeled 1-9 so players can pick by number.
 Board createBoard()
 {
     return {{{'1', '2', '3'}, {'4', '5', '6'}, {'7', '8', '9'}}};
 }
 
+// Prints the board as a grid, showing X/O for played cells and numbers for open ones.
 void displayBoard(const Board& board)
 {
     std::cout << '\n';
@@ -121,15 +123,16 @@ void playGame()
 bool askToReplay()
 {
     while (true) {
-        char answer;
+        // Read the whole line so no leftover newline reaches the next game's input.
+        std::string answer;
         std::cout << "Play again? (y/n): ";
-        if (!(std::cin >> answer)) {
+        if (!std::getline(std::cin, answer)) {
             return false;
         }
-        if (answer == 'y' || answer == 'Y') {
+        if (answer == "y" || answer == "Y") {
             return true;
         }
-        if (answer == 'n' || answer == 'N') {
+        if (answer == "n" || answer == "N") {
             return false;
         }
         std::cout << "Please enter y or n.\n";
